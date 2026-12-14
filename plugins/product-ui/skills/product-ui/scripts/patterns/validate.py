@@ -72,6 +72,21 @@ def check_pattern(name, doc, rep):
             f"kind `{doc.get('kind')}` is outside {', '.join(library.KINDS)}",
         )
 
+    check_slots(doc, name, rep)
+
+    check_evidence(doc, name, rep)
+
+    for stack in doc.get("maps_to") or {}:
+        if stack not in library.STACKS:
+            rep.error(
+                "PV1",
+                f"{name} maps_to",
+                f"`{stack}` is outside {', '.join(library.STACKS)}",
+            )
+
+
+def check_slots(doc, name, rep):
+    """PV3 on the slots of one pattern."""
     seen = set()
     for i, slot in enumerate(doc.get("slots") or []):
         where = f"{name} slots[{i}]"
@@ -138,6 +153,9 @@ def check_pattern(name, doc, rep):
     elif not any(s.get("required") for s in doc["slots"] if isinstance(s, dict)):
         rep.error("PV3", name, "a pattern has at least one required slot")
 
+
+def check_evidence(doc, name, rep):
+    """PV5 on the evidence of one pattern and on the sources its rules cite."""
     evidence_ids = set()
     for i, ev in enumerate(doc.get("evidence") or []):
         where = f"{name} evidence[{i}]"
@@ -179,14 +197,6 @@ def check_pattern(name, doc, rep):
                     where,
                     f"`from` names `{ref}`, which is neither an evidence id of this pattern nor `{library.OWN_RULE}`",
                 )
-
-    for stack in doc.get("maps_to") or {}:
-        if stack not in library.STACKS:
-            rep.error(
-                "PV1",
-                f"{name} maps_to",
-                f"`{stack}` is outside {', '.join(library.STACKS)}",
-            )
 
 
 def check_index(index, patterns, rep):

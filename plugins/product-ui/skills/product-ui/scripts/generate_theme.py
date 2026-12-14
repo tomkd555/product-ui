@@ -141,6 +141,48 @@ def type_ramp(base_px, ratio, body_height, lang=None):
     ]
 
 
+def scale_lines(line, doc, out, unfilled):
+    """Append the type ramp or the spacing unit a marker line stands for to out, or the keys it lacks to unfilled."""
+    indent = line[: len(line) - len(line.lstrip())]
+    if line.strip() == RAMP_MARKER:
+        base_px, ratio = (
+            get(doc, "typography.scale.base_px"),
+            get(doc, "typography.scale.ratio"),
+        )
+        if base_px is None or ratio is None:
+            unfilled.extend(
+                k
+                for k, v in (
+                    ("typography.scale.base_px", base_px),
+                    ("typography.scale.ratio", ratio),
+                )
+                if v is None
+            )
+            return
+        out.extend(
+            indent + text
+            for text in type_ramp(
+                base_px, ratio, body_leading(doc)[0], get(doc, "voice.lang")
+            )
+        )
+    else:
+        unit = get(doc, "spacing.base_px")
+        if unit is None:
+            unfilled.append("spacing.base_px")
+            return
+        out.append(f"{indent}--spacing: {rem(unit / 16)};")
+
+
+def body_lines(line, doc):
+    """The line-height and letter-spacing lines the body marker stands for."""
+    indent = line[: len(line) - len(line.lstrip())]
+    height, tracking = body_leading(doc)
+    return [
+        f"{indent}line-height: {height:g};",
+        f"{indent}letter-spacing: {tracking};",
+    ]
+
+
 def render(template, doc):
     """Return (css, unfilled). unfilled lists placeholders that had no value and
     were not on a droppable line."""
@@ -168,44 +210,10 @@ def render(template, doc):
                 out.append(block)
             continue
         if line.strip() in (RAMP_MARKER, SPACING_MARKER):
-            indent = line[: len(line) - len(line.lstrip())]
-            if line.strip() == RAMP_MARKER:
-                base_px, ratio = (
-                    get(doc, "typography.scale.base_px"),
-                    get(doc, "typography.scale.ratio"),
-                )
-                if base_px is None or ratio is None:
-                    unfilled.extend(
-                        k
-                        for k, v in (
-                            ("typography.scale.base_px", base_px),
-                            ("typography.scale.ratio", ratio),
-                        )
-                        if v is None
-                    )
-                    continue
-                out.extend(
-                    indent + text
-                    for text in type_ramp(
-                        base_px, ratio, body_leading(doc)[0], get(doc, "voice.lang")
-                    )
-                )
-            else:
-                unit = get(doc, "spacing.base_px")
-                if unit is None:
-                    unfilled.append("spacing.base_px")
-                    continue
-                out.append(f"{indent}--spacing: {rem(unit / 16)};")
+            scale_lines(line, doc, out, unfilled)
             continue
         if line.strip() == BODY_MARKER:
-            indent = line[: len(line) - len(line.lstrip())]
-            height, tracking = body_leading(doc)
-            out.extend(
-                [
-                    f"{indent}line-height: {height:g};",
-                    f"{indent}letter-spacing: {tracking};",
-                ]
-            )
+            out.extend(body_lines(line, doc))
             continue
         line = FAMILY_JA.sub(
             lambda m: (

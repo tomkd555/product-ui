@@ -32,10 +32,9 @@ sys.path.insert(
 from design_system import (  # noqa: E402
     generate_design_system,
     japanese_filter,
-    mark_default_colours,
     mark_rejected_fonts,
-    search_typography,
 )
+from ds_rows import mark_default_colours, search_typography  # noqa: E402
 
 # Force UTF-8 for stdout/stderr to handle emojis on Windows (cp1252 default)
 if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":

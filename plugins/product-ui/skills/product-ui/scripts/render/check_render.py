@@ -829,6 +829,13 @@ def check_composition(label, dump, texts, job, report, desktop=False):
                 label,
             )
 
+    check_emphasis(dump, texts, desktop, report, label)
+
+    check_equal_tiles(dump, boxes, job, texts, report, label)
+
+
+def check_emphasis(dump, texts, desktop, report, label):
+    """R14 on the levels of emphasis."""
     # R14 emphasis levels
     # A <body> scope can be shorter than its content (positioned or fixed children), so it counts every rendered entry.
     scope_info = dump.get("scope") or {}
@@ -879,6 +886,9 @@ def check_composition(label, dump, texts, job, report, desktop=False):
             label,
         )
 
+
+def check_equal_tiles(dump, boxes, job, texts, report, label):
+    """R15 on a row of equal tiles."""
     # R15 a row of equal tiles
     height = (dump.get("viewport") or {}).get("height")
     width = (dump.get("viewport") or {}).get("width")
@@ -992,6 +1002,13 @@ def check_tells(label, dump, texts, report):
             label,
         )
 
+    check_one_radius(boxes, vw, report, label)
+
+    check_media_tiles(dump, boxes, vw, report, label)
+
+
+def check_one_radius(boxes, vw, report, label):
+    """R18 on one radius on every container."""
     # R18 one radius on every container: boxes on screen that hold text, 64x64 or more, with a px radius under half their shorter side
     radii = [
         r
@@ -1017,6 +1034,9 @@ def check_tells(label, dump, texts, report):
             label,
         )
 
+
+def check_media_tiles(dump, boxes, vw, report, label):
+    """R20 on a row of tiles with an icon or image above each heading."""
     # R20 a row of tiles, each with an icon or image above its heading: WARNING when every tile carries a painted icon tile
     icon_tiles = [t for t in dump.get("iconTiles") or [] if icon_tile_ok(t)]
     for run in tile_runs(boxes, lambda b: is_media_tile(b, boxes, vw)):
@@ -1867,6 +1887,11 @@ def check_tracking(label, texts, report):
             "Tighten display type optically: keep the tracking above -0.07em (-0.09em from 40px).",
             label,
         )
+    report_tracking(wide, report, label, caps, justified)
+
+
+def report_tracking(wide, report, label, caps, justified):
+    """R39, R38 and R37 from the entries check_tracking collected."""
     if wide:
         n = len(wide)
         report.add(
@@ -2683,6 +2708,40 @@ def check_controls(label, controls, report, routes=None, page_url=None):
     shown = [c for c in seen if c.get("interactive", True)]
     # `inText` (cdp.js: inline inside a sentence) replaces the display test; a dump without `interactive` carries `inline` alone.
     # `ariaHidden`: a focus guard of a dialog, or a control of the page under an open modal, takes no pointer.
+    check_hit_areas(shown, report, label)
+    check_control_labels(shown, report, label)
+    dead = []
+    for c in seen:  # cdp.js marks an <a> with no href non-interactive, which is the case R10 reports
+        if c.get("tag") != "a":
+            continue
+        href, text = c.get("href"), c.get("text")
+        if href is None and not (text or c.get("ariaLabel")):
+            continue  # an anchor with no href, no text and no label is a named anchor or a script hook
+        href = (href or "").strip()
+        if not href or href == "#" or href.startswith("javascript:"):
+            dead.append((text, href))
+    if dead:
+        report.add(
+            ("R10",),
+            "NOTE",
+            "links at " + LABEL,
+            "%d link%s without a destination at %s, for example %s"
+            % (
+                len(dead),
+                plural(len(dead)),
+                LABEL,
+                ", ".join(
+                    "%s (href=%r)" % (snippet(t), h) for t, h in dead[:MAX_LOCATIONS]
+                ),
+            ),
+            "Point the link at its page, or make it a <button> if it acts in place.",
+            label,
+        )
+    check_routes(routes, page_url, seen, report, label)
+
+
+def check_hit_areas(shown, report, label):
+    """R5 on hit areas under the minimum."""
     small = [
         c
         for c in shown
@@ -2726,6 +2785,10 @@ def check_controls(label, controls, report, routes=None, page_url=None):
                     % MIN_HIT,
                     label,
                 )
+
+
+def check_control_labels(shown, report, label):
+    """R6 on controls without a label."""
     groups, placeholder_only = {}, {}
     for c in shown:
         if (
@@ -2764,33 +2827,10 @@ def check_controls(label, controls, report, routes=None, page_url=None):
                 "Add a visible <label for> naming what the field holds.",
                 label,
             )
-    dead = []
-    for c in seen:  # cdp.js marks an <a> with no href non-interactive, which is the case R10 reports
-        if c.get("tag") != "a":
-            continue
-        href, text = c.get("href"), c.get("text")
-        if href is None and not (text or c.get("ariaLabel")):
-            continue  # an anchor with no href, no text and no label is a named anchor or a script hook
-        href = (href or "").strip()
-        if not href or href == "#" or href.startswith("javascript:"):
-            dead.append((text, href))
-    if dead:
-        report.add(
-            ("R10",),
-            "NOTE",
-            "links at " + LABEL,
-            "%d link%s without a destination at %s, for example %s"
-            % (
-                len(dead),
-                plural(len(dead)),
-                LABEL,
-                ", ".join(
-                    "%s (href=%r)" % (snippet(t), h) for t, h in dead[:MAX_LOCATIONS]
-                ),
-            ),
-            "Point the link at its page, or make it a <button> if it acts in place.",
-            label,
-        )
+
+
+def check_routes(routes, page_url, seen, report, label):
+    """R10 on links to a view outside the plan's routes."""
     if routes and page_url:
         # A link of the same origin whose route no screen block of the plan names opens a view the build lacks.
         origin = urlsplit(page_url)[:2]
@@ -2840,7 +2880,6 @@ def check_dump(
     texts = dump.get("text", [])
     controls = dump.get("controls", [])
     viewport = (dump.get("viewport") or {}).get("width")
-    skipped_fallback = skipped_unrendered = 0
 
     # R11 viewport
     wanted = asked_width(label)
@@ -2866,6 +2905,45 @@ def check_dump(
             parsed = parse_colour(value) if isinstance(value, str) else None
             if parsed:
                 tokens.setdefault("root.%s" % prop, parsed)
+    skipped_fallback, skipped_unrendered, seen_contrast, seen_off_token, seen_small = (
+        scan_texts(texts, dump, report, tokens, label)
+    )
+
+    report_texts(seen_contrast, report, label, seen_off_token, seen_small)
+
+    check_controls(label, controls, report, routes, dump.get("url"))
+
+    if window is None:
+        check_headings(label, dump, report)
+    else:
+        check_window_title(label, dump, window, report)
+    check_composition(label, dump, texts, job, report, window is not None)
+    check_tells(label, dump, texts, report)
+    check_japanese_face(label, dump, texts, report)
+    reading_hits = check_reading(label, dump, texts, report)
+    check_link_names(label, controls, report)
+    if brand:
+        check_brand(label, texts, brand, report)
+    check_impeccable(label, dump, texts, reading_hits, report)
+    check_patterns(label, dump, report, status_words)
+
+    report.scope.append(
+        "%s: %d text elements (%d not rendered, %d skipped for an unpainted background), %d controls, %d headings, viewport %s"
+        % (
+            label,
+            len(texts),
+            skipped_unrendered,
+            skipped_fallback,
+            dump.get("controlsTotal", len(controls)),
+            len(dump.get("headings") or []),
+            viewport,
+        )
+    )
+
+
+def scan_texts(texts, dump, report, tokens, label):
+    """One pass over the text entries: R4 directly, and the R1, R2 and R7 cases by value, with the counts of entries skipped."""
+    skipped_fallback = skipped_unrendered = 0
     seen_contrast, seen_off_token, seen_small = {}, {}, {}
     for el in texts:
         fg, bg = parse_colour(el.get("color")), parse_colour(el.get("background"))
@@ -2909,49 +2987,70 @@ def check_dump(
                     if ratio < entry["ratio"]:
                         entry["ratio"], entry["size"] = ratio, size
                     entry["locs"].append(location(el))
-        if tokens:
-            for raw, parsed, kind in (
-                (el.get("color"), fg, "colour"),
-                (el.get("background"), bg_raw_parsed, "background"),
-            ):
-                if (
-                    parsed is None
-                    or parsed[3] == 0
-                    or (fallback and kind == "background")
-                ):
-                    continue
-                if token_name(parsed, tokens) is None:
-                    seen_off_token.setdefault((kind, raw), []).append(location(el))
+        collect_off_token(tokens, el, fg, bg_raw_parsed, fallback, seen_off_token)
         if not drawn:
             continue
-        # Ellipsis and a line clamp shorten text on purpose; only text cut off with no sign of it is clipped.
-        if (
-            el.get("clipped")
-            and text
-            and not el.get("truncated")
-            and float(el.get("colorAlpha", 1) or 0) > TRANSPARENT_ALPHA
-        ):
-            report.add(
-                ("R4", selector(el), text),
-                "WARNING",
-                location(el),
-                "clipped text: scrollWidth exceeds clientWidth at " + LABEL,
-                "Let the text wrap, or widen the container.",
-                label,
-            )
-        run = text.strip()
-        if size and run:
-            visible = re.sub(r"\s+", "", run)
-            latin_short = (
-                size >= MIN_TEXT_LATIN_PX
-                and len(visible) <= LATIN_SHORT_MAX
-                and not CJK.search(run)
-            )
-            if size < MIN_TEXT_PX and not latin_short:
-                seen_small.setdefault(("CRITICAL", el.get("fontSize")), []).append(
-                    location(el)
-                )
+        check_clipped(text, el, report, label)
+        collect_small_text(text, size, seen_small, el)
+    return (
+        skipped_fallback,
+        skipped_unrendered,
+        seen_contrast,
+        seen_off_token,
+        seen_small,
+    )
 
+
+def collect_off_token(tokens, el, fg, bg_raw_parsed, fallback, seen_off_token):
+    """Record a colour of an entry outside the tokens for R2."""
+    if tokens:
+        for raw, parsed, kind in (
+            (el.get("color"), fg, "colour"),
+            (el.get("background"), bg_raw_parsed, "background"),
+        ):
+            if parsed is None or parsed[3] == 0 or (fallback and kind == "background"):
+                continue
+            if token_name(parsed, tokens) is None:
+                seen_off_token.setdefault((kind, raw), []).append(location(el))
+
+
+def check_clipped(text, el, report, label):
+    """R4 on text cut off with no ellipsis and no line clamp."""
+    # Ellipsis and a line clamp shorten text on purpose; only text cut off with no sign of it is clipped.
+    if (
+        el.get("clipped")
+        and text
+        and not el.get("truncated")
+        and float(el.get("colorAlpha", 1) or 0) > TRANSPARENT_ALPHA
+    ):
+        report.add(
+            ("R4", selector(el), text),
+            "WARNING",
+            location(el),
+            "clipped text: scrollWidth exceeds clientWidth at " + LABEL,
+            "Let the text wrap, or widen the container.",
+            label,
+        )
+
+
+def collect_small_text(text, size, seen_small, el):
+    """Record an entry under the minimum size for R7."""
+    run = text.strip()
+    if size and run:
+        visible = re.sub(r"\s+", "", run)
+        latin_short = (
+            size >= MIN_TEXT_LATIN_PX
+            and len(visible) <= LATIN_SHORT_MAX
+            and not CJK.search(run)
+        )
+        if size < MIN_TEXT_PX and not latin_short:
+            seen_small.setdefault(("CRITICAL", el.get("fontSize")), []).append(
+                location(el)
+            )
+
+
+def report_texts(seen_contrast, report, label, seen_off_token, seen_small):
+    """R1, R2 and R7 findings from what scan_texts collected, one per value."""
     for (fg_raw, bg_raw, opacity, needed), entry in seen_contrast.items():
         if entry["ratio"] < CONTRAST_CRITICAL:
             severity = "CRITICAL"
@@ -2991,35 +3090,6 @@ def check_dump(
             "Raise the size to 14px (12px only for a Latin-only run of at most 24 characters), or delete the run.",
             label,
         )
-
-    check_controls(label, controls, report, routes, dump.get("url"))
-
-    if window is None:
-        check_headings(label, dump, report)
-    else:
-        check_window_title(label, dump, window, report)
-    check_composition(label, dump, texts, job, report, window is not None)
-    check_tells(label, dump, texts, report)
-    check_japanese_face(label, dump, texts, report)
-    reading_hits = check_reading(label, dump, texts, report)
-    check_link_names(label, controls, report)
-    if brand:
-        check_brand(label, texts, brand, report)
-    check_impeccable(label, dump, texts, reading_hits, report)
-    check_patterns(label, dump, report, status_words)
-
-    report.scope.append(
-        "%s: %d text elements (%d not rendered, %d skipped for an unpainted background), %d controls, %d headings, viewport %s"
-        % (
-            label,
-            len(texts),
-            skipped_unrendered,
-            skipped_fallback,
-            dump.get("controlsTotal", len(controls)),
-            len(dump.get("headings") or []),
-            viewport,
-        )
-    )
 
 
 NUMBER_CELL = re.compile(
@@ -3064,164 +3134,195 @@ def check_patterns(label, dump, report, status_words=None):
             and s["takes"] != "price"
         }
         required = [s["id"] for s in spec["slots"] if s.get("required")]
-        weak, empty, missing = [], {}, {}
+        weak, empty, missing = read_items(
+            items, emphasis, peers, required, index_of, showing_empty
+        )
+        report_weak_emphasis(weak, report, pid, items, label)
+        report_missing_slots(missing, items, report, pid, label, empty)
+        check_item_fields(items, spec, report, pid, label)
+        check_table_cells(spec, items, report, pid, label)
+    check_status_badges(status_words, by_id, label, report)
+    check_stray_enclosures(dump, report, label)
+
+
+def read_items(items, emphasis, peers, required, index_of, showing_empty):
+    """The items whose emphasis is weak, and the required slots each leaves empty or lacks."""
+    weak, empty, missing = [], {}, {}
+    for p in items:
+        slots = [s for s in p.get("slots", []) if not s.get("hidden")]
+        # R42 the emphasis slot is the strongest text of the item
+        for sid in emphasis:
+            top = [
+                s
+                for s in slots
+                if s.get("slot") == sid and not s.get("empty") and has_text(s)
+            ]
+            rest = [
+                s
+                for s in slots
+                if s.get("slot") != sid
+                and s.get("slot") in peers
+                and not s.get("empty")
+                and has_text(s)
+            ]
+            if top and rest:
+                t = max((s["fontSize"], s["fontWeight"]) for s in top)
+                over = [s for s in rest if (s["fontSize"], s["fontWeight"]) > t]
+                if over:
+                    weak.append((p, sid, over[0], t))
+        # R46 a required slot empty or missing
+        for sid in required:
+            if index_of[id(p)] in showing_empty and sid != "heading":
+                continue
+            found = [s for s in p.get("slots", []) if s.get("slot") == sid]
+            if not found:
+                missing.setdefault(sid, []).append(p)
+            elif all(s.get("empty") or s.get("hidden") for s in found):
+                empty.setdefault(sid, []).append(p)
+    return weak, empty, missing
+
+
+def report_weak_emphasis(weak, report, pid, items, label):
+    """R42 on items whose emphasis slot does not outweigh the others."""
+    if weak:
+        p, sid, other, t = weak[0]
+        report.add(
+            ("R42", pid),
+            "WARNING",
+            "%s at %s" % (pid, LABEL),
+            "in %d of %d `%s` items the `%s` slot (%.0fpx/%s) is outweighed by `%s` (%.0fpx/%s) at %s"
+            % (
+                len(weak),
+                len(items),
+                pid,
+                sid,
+                t[0],
+                t[1],
+                other.get("slot"),
+                other["fontSize"],
+                other["fontWeight"],
+                LABEL,
+            ),
+            "Make the %s the strongest text of the item: the larger size, or the same size at the heavier weight."
+            % sid,
+            label,
+        )
+
+
+def report_missing_slots(missing, items, report, pid, label, empty):
+    """R46 on the required slots the items lack or leave empty."""
+    for sid, ps in sorted(missing.items()):
+        report.add(
+            ("R46", pid, sid, "missing"),
+            "WARNING",
+            "%s at %s" % (pid, LABEL),
+            "%d of %d `%s` items render no `%s` slot at %s"
+            % (len(ps), len(items), pid, sid, LABEL),
+            "Render the slot the pattern requires, or change the section in the brief and run resolve.py.",
+            label,
+        )
+    for sid, ps in sorted(empty.items()):
+        report.add(
+            ("R46", pid, sid),
+            "WARNING",
+            "%s at %s" % (pid, LABEL),
+            "%d of %d `%s` items render the required `%s` slot empty at %s"
+            % (len(ps), len(items), pid, sid, LABEL),
+            "Fill the slot from the record, or leave the item out until the record holds it.",
+            label,
+        )
+
+
+def check_item_fields(items, spec, report, pid, label):
+    """R43 on the fields of the items of one collection."""
+    # R43 same fields across the items of one collection
+    if spec.get("kind") in pattern_library.ITEM_KINDS:
+        groups = {}
         for p in items:
-            slots = [s for s in p.get("slots", []) if not s.get("hidden")]
-            # R42 the emphasis slot is the strongest text of the item
-            for sid in emphasis:
-                top = [
-                    s
-                    for s in slots
-                    if s.get("slot") == sid and not s.get("empty") and has_text(s)
-                ]
-                rest = [
-                    s
-                    for s in slots
-                    if s.get("slot") != sid
-                    and s.get("slot") in peers
-                    and not s.get("empty")
-                    and has_text(s)
-                ]
-                if top and rest:
-                    t = max((s["fontSize"], s["fontWeight"]) for s in top)
-                    over = [s for s in rest if (s["fontSize"], s["fontWeight"]) > t]
-                    if over:
-                        weak.append((p, sid, over[0], t))
-            # R46 a required slot empty or missing
-            for sid in required:
-                if index_of[id(p)] in showing_empty and sid != "heading":
-                    continue
-                found = [s for s in p.get("slots", []) if s.get("slot") == sid]
-                if not found:
-                    missing.setdefault(sid, []).append(p)
-                elif all(s.get("empty") or s.get("hidden") for s in found):
-                    empty.setdefault(sid, []).append(p)
-        if weak:
-            p, sid, other, t = weak[0]
-            report.add(
-                ("R42", pid),
-                "WARNING",
-                "%s at %s" % (pid, LABEL),
-                "in %d of %d `%s` items the `%s` slot (%.0fpx/%s) is outweighed by `%s` (%.0fpx/%s) at %s"
-                % (
-                    len(weak),
-                    len(items),
-                    pid,
-                    sid,
-                    t[0],
-                    t[1],
-                    other.get("slot"),
-                    other["fontSize"],
-                    other["fontWeight"],
-                    LABEL,
-                ),
-                "Make the %s the strongest text of the item: the larger size, or the same size at the heavier weight."
-                % sid,
-                label,
-            )
-        for sid, ps in sorted(missing.items()):
-            report.add(
-                ("R46", pid, sid, "missing"),
-                "WARNING",
-                "%s at %s" % (pid, LABEL),
-                "%d of %d `%s` items render no `%s` slot at %s"
-                % (len(ps), len(items), pid, sid, LABEL),
-                "Render the slot the pattern requires, or change the section in the brief and run resolve.py.",
-                label,
-            )
-        for sid, ps in sorted(empty.items()):
-            report.add(
-                ("R46", pid, sid),
-                "WARNING",
-                "%s at %s" % (pid, LABEL),
-                "%d of %d `%s` items render the required `%s` slot empty at %s"
-                % (len(ps), len(items), pid, sid, LABEL),
-                "Fill the slot from the record, or leave the item out until the record holds it.",
-                label,
-            )
-        # R43 same fields across the items of one collection
-        if spec.get("kind") in pattern_library.ITEM_KINDS:
-            groups = {}
-            for p in items:
-                groups.setdefault(p.get("group"), []).append(p)
-            for group, members in groups.items():
-                if len(members) < 2:
-                    continue
-                sets = [
-                    frozenset(
-                        s["field"]
-                        for s in m.get("slots", [])
-                        if s.get("field") and not s.get("hidden")
-                    )
-                    for m in members
-                ]
-                common = max(set(sets), key=sets.count)
-                odd = [m for m, fs in zip(members, sets) if fs != common]
-                if odd:
-                    diff = sorted(
-                        set().union(*sets) - set.intersection(*[set(x) for x in sets])
-                    )
-                    report.add(
-                        ("R43", pid, group),
-                        "WARNING",
-                        "%s at %s" % (pid, LABEL),
-                        "%d of %d `%s` items under one parent show a different set of fields (%s) at %s"
-                        % (
-                            len(odd),
-                            len(members),
-                            pid,
-                            ", ".join(diff[:4]) or "order",
-                            LABEL,
-                        ),
-                        "Show the same fields on every item; an item without a value keeps the slot, blank.",
-                        label,
-                    )
-        if spec.get("kind") == "collection-table":
-            # R44 numbers aligned to the end with tabular figures; R45 placeholder cells
-            bad = []
-            for p in items:
-                for s in p.get("slots", []):
-                    if s.get("slot") in ("property", "price") and NUMBER_CELL.match(
-                        s.get("text") or ""
-                    ):
-                        aligned = s.get("textAlign") in ("right", "end")
-                        tabular = "tabular-nums" in (s.get("numeric") or "")
-                        if not (aligned and tabular):
-                            bad.append((s, aligned, tabular))
-            if bad:
-                fields = sorted({b[0].get("field") or b[0].get("slot") for b in bad})
+            groups.setdefault(p.get("group"), []).append(p)
+        for group, members in groups.items():
+            if len(members) < 2:
+                continue
+            sets = [
+                frozenset(
+                    s["field"]
+                    for s in m.get("slots", [])
+                    if s.get("field") and not s.get("hidden")
+                )
+                for m in members
+            ]
+            common = max(set(sets), key=sets.count)
+            odd = [m for m, fs in zip(members, sets) if fs != common]
+            if odd:
+                diff = sorted(
+                    set().union(*sets) - set.intersection(*[set(x) for x in sets])
+                )
                 report.add(
-                    ("R44", pid),
+                    ("R43", pid, group),
                     "WARNING",
                     "%s at %s" % (pid, LABEL),
-                    "%d number cells (%s) %s at %s"
+                    "%d of %d `%s` items under one parent show a different set of fields (%s) at %s"
                     % (
-                        len(bad),
-                        ", ".join(fields[:4]),
-                        "not aligned to the end"
-                        if not all(b[1] for b in bad)
-                        else "without tabular-nums",
+                        len(odd),
+                        len(members),
+                        pid,
+                        ", ".join(diff[:4]) or "order",
                         LABEL,
                     ),
-                    "Align number columns to the end and set font-variant-numeric: tabular-nums (text-right tabular-nums).",
+                    "Show the same fields on every item; an item without a value keeps the slot, blank.",
                     label,
                 )
-            cells = [
-                c
-                for p in items
-                for c in p.get("shortCells", [])
-                if c in PLACEHOLDER_CELL
-            ]
-            if cells:
-                report.add(
-                    ("R45", pid),
-                    "WARNING",
-                    "%s at %s" % (pid, LABEL),
-                    "%d cells hold only %s at %s"
-                    % (len(cells), " ".join(sorted(set(cells))), LABEL),
-                    "Leave a cell without a value blank; keep a dash only for a field that cannot take a value.",
-                    label,
-                )
+
+
+def check_table_cells(spec, items, report, pid, label):
+    """R44 and R45 on the cells of a collection table."""
+    if spec.get("kind") == "collection-table":
+        # R44 numbers aligned to the end with tabular figures; R45 placeholder cells
+        bad = []
+        for p in items:
+            for s in p.get("slots", []):
+                if s.get("slot") in ("property", "price") and NUMBER_CELL.match(
+                    s.get("text") or ""
+                ):
+                    aligned = s.get("textAlign") in ("right", "end")
+                    tabular = "tabular-nums" in (s.get("numeric") or "")
+                    if not (aligned and tabular):
+                        bad.append((s, aligned, tabular))
+        if bad:
+            fields = sorted({b[0].get("field") or b[0].get("slot") for b in bad})
+            report.add(
+                ("R44", pid),
+                "WARNING",
+                "%s at %s" % (pid, LABEL),
+                "%d number cells (%s) %s at %s"
+                % (
+                    len(bad),
+                    ", ".join(fields[:4]),
+                    "not aligned to the end"
+                    if not all(b[1] for b in bad)
+                    else "without tabular-nums",
+                    LABEL,
+                ),
+                "Align number columns to the end and set font-variant-numeric: tabular-nums (text-right tabular-nums).",
+                label,
+            )
+        cells = [
+            c for p in items for c in p.get("shortCells", []) if c in PLACEHOLDER_CELL
+        ]
+        if cells:
+            report.add(
+                ("R45", pid),
+                "WARNING",
+                "%s at %s" % (pid, LABEL),
+                "%d cells hold only %s at %s"
+                % (len(cells), " ".join(sorted(set(cells))), LABEL),
+                "Leave a cell without a value blank; keep a dash only for a field that cannot take a value.",
+                label,
+            )
+
+
+def check_status_badges(status_words, by_id, label, report):
+    """R48 on a status badge outside voice.status."""
     # R48 a status badge outside voice.status
     if status_words:
         off = sorted(
@@ -3244,6 +3345,10 @@ def check_patterns(label, dump, report, status_words=None):
                 "Show the state with a word from voice.status, or add the word to the object's list there.",
                 label,
             )
+
+
+def check_stray_enclosures(dump, report, label):
+    """R47 on an enclosure outside every pattern."""
     # R47 an enclosure outside every pattern
     stray = [
         b
@@ -3345,6 +3450,11 @@ def check_conventions(label, dump, conv, report):
                 "Give each key its button with data-key (FunctionKey of the kit) and call useKeyButtons once in the screen.",
                 label,
             )
+    check_messages(conv, probes, report, label)
+
+
+def check_messages(conv, probes, report, label):
+    """R51 on the messages the probe recorded."""
     expected = conv.get("messages.duration_ms")
     for m in probes.get("messages") or []:
         if (
@@ -3476,45 +3586,7 @@ def check_window(label, dump, window, report):
             "Give the window height: 100% with overflow hidden, and let the document area, the panes and the file view scroll inside themselves.",
             label,
         )
-    regions = {}
-    for r in dump.get("regions") or []:
-        regions.setdefault(r.get("region"), r.get("rect") or {})
-    for region, wanted in window["heights"].items():
-        rect = regions.get(region)
-        if rect is None or (region == "command-area" and not rect.get("h")):
-            continue
-        if abs((rect.get("h") or 0) - wanted) > WINDOW_HEIGHT_TOLERANCE:
-            report.add(
-                ("R53", region),
-                "CRITICAL",
-                "region %s at %s" % (region, LABEL),
-                "the %s is %dpx high at %s; ## Window gives %dpx"
-                % (region, rect.get("h") or 0, LABEL, wanted),
-                "Set the region to %dpx, the height ## Window gives it." % wanted,
-                label,
-            )
-    viewport = dump.get("viewport") or {}
-    size = (
-        viewport.get("width", viewport.get("w")),
-        viewport.get("height", viewport.get("h")),
-    )
-    document = regions.get("document")
-    if (
-        window["minimum"]
-        and size == window["minimum"]
-        and document is not None
-        and (document.get("w") or 0) < window["doc_min"]
-    ):
-        report.add(
-            ("R53", "document"),
-            "CRITICAL",
-            "region document at " + LABEL,
-            "the document area is %dpx wide at the minimum size %dx%d; ## Window gives it a minimum of %dpx"
-            % (document.get("w") or 0, size[0], size[1], window["doc_min"]),
-            "Stop the pane's drag, or close the right pane first and then the left, before the document gets narrower than %dpx."
-            % window["doc_min"],
-            label,
-        )
+    check_regions(dump, window, report, label)
     commands = (dump.get("probes") or {}).get("commands")
     if not commands:
         return
@@ -3570,6 +3642,49 @@ def check_window(label, dump, window, report):
                 LABEL,
             ),
             "Hide the key tips on Esc and return the focus to the document.",
+            label,
+        )
+
+
+def check_regions(dump, window, report, label):
+    """R53 on the heights of the window's regions and the width of its document."""
+    regions = {}
+    for r in dump.get("regions") or []:
+        regions.setdefault(r.get("region"), r.get("rect") or {})
+    for region, wanted in window["heights"].items():
+        rect = regions.get(region)
+        if rect is None or (region == "command-area" and not rect.get("h")):
+            continue
+        if abs((rect.get("h") or 0) - wanted) > WINDOW_HEIGHT_TOLERANCE:
+            report.add(
+                ("R53", region),
+                "CRITICAL",
+                "region %s at %s" % (region, LABEL),
+                "the %s is %dpx high at %s; ## Window gives %dpx"
+                % (region, rect.get("h") or 0, LABEL, wanted),
+                "Set the region to %dpx, the height ## Window gives it." % wanted,
+                label,
+            )
+    viewport = dump.get("viewport") or {}
+    size = (
+        viewport.get("width", viewport.get("w")),
+        viewport.get("height", viewport.get("h")),
+    )
+    document = regions.get("document")
+    if (
+        window["minimum"]
+        and size == window["minimum"]
+        and document is not None
+        and (document.get("w") or 0) < window["doc_min"]
+    ):
+        report.add(
+            ("R53", "document"),
+            "CRITICAL",
+            "region document at " + LABEL,
+            "the document area is %dpx wide at the minimum size %dx%d; ## Window gives it a minimum of %dpx"
+            % (document.get("w") or 0, size[0], size[1], window["doc_min"]),
+            "Stop the pane's drag, or close the right pane first and then the left, before the document gets narrower than %dpx."
+            % window["doc_min"],
             label,
         )
 

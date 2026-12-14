@@ -83,25 +83,7 @@ def imports_stylesheet(root, name):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Copy the ready-made parts of the kit into a project."
-    )
-    parser.add_argument("project", nargs="?", help="the project directory")
-    parser.add_argument(
-        "parts", nargs="*", help="the parts to copy (default: every part)"
-    )
-    parser.add_argument(
-        "--list", action="store_true", help="print the parts and what each gives"
-    )
-    parser.add_argument(
-        "--force",
-        action="store_true",
-        help="replace a file the project already holds (of the named parts, else of every part)",
-    )
-    parser.add_argument(
-        "--json", action="store_true", help="emit machine-readable output"
-    )
-    args = parser.parse_args()
+    args = parse_args()
 
     parts = load_parts()
     by_name = {part["name"]: part for part in parts}
@@ -156,23 +138,9 @@ def main():
     )
     # --force replaces the parts named on the command line; with none named it replaces every chosen part.
     forced = set(args.parts) if args.parts else set(chosen)
-    copied, kept, ui, npm, imports = [], [], [], [], []
-    for name in chosen:
-        part = by_name[name]
-        if part.get("layout") == "electron":
-            target = os.path.join(project, "src", *part["target"].split("/"))
-        else:
-            target = os.path.join(root, *part["file"].split("/"))
-        if os.path.exists(target) and not (args.force and name in forced):
-            kept.append(part.get("target", part["file"]))
-        else:
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            shutil.copyfile(os.path.join(KIT_DIR, *part["file"].split("/")), target)
-            copied.append(part.get("target", part["file"]))
-        ui += [c for c in part.get("ui", []) if c not in ui]
-        npm += [p for p in part.get("npm", []) if p not in npm]
-        if part.get("import") and not imports_stylesheet(root, part["file"]):
-            imports.append(part["import"])
+    copied, kept, ui, npm, imports = copy_parts(
+        chosen, by_name, project, root, args, forced
+    )
 
     ui_dir = os.path.join(root, "components", "ui")
     missing_ui = [c for c in ui if not os.path.exists(os.path.join(ui_dir, c + ".tsx"))]
@@ -190,6 +158,58 @@ def main():
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
+    print_result(copied, kept, missing_ui, missing_npm, imports, root)
+    return 0
+
+
+def parse_args():
+    """Parse the command line."""
+    parser = argparse.ArgumentParser(
+        description="Copy the ready-made parts of the kit into a project."
+    )
+    parser.add_argument("project", nargs="?", help="the project directory")
+    parser.add_argument(
+        "parts", nargs="*", help="the parts to copy (default: every part)"
+    )
+    parser.add_argument(
+        "--list", action="store_true", help="print the parts and what each gives"
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace a file the project already holds (of the named parts, else of every part)",
+    )
+    parser.add_argument(
+        "--json", action="store_true", help="emit machine-readable output"
+    )
+    args = parser.parse_args()
+    return args
+
+
+def copy_parts(chosen, by_name, project, root, args, forced):
+    """Copy the chosen parts into root and collect what each part needs."""
+    copied, kept, ui, npm, imports = [], [], [], [], []
+    for name in chosen:
+        part = by_name[name]
+        if part.get("layout") == "electron":
+            target = os.path.join(project, "src", *part["target"].split("/"))
+        else:
+            target = os.path.join(root, *part["file"].split("/"))
+        if os.path.exists(target) and not (args.force and name in forced):
+            kept.append(part.get("target", part["file"]))
+        else:
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            shutil.copyfile(os.path.join(KIT_DIR, *part["file"].split("/")), target)
+            copied.append(part.get("target", part["file"]))
+        ui += [c for c in part.get("ui", []) if c not in ui]
+        npm += [p for p in part.get("npm", []) if p not in npm]
+        if part.get("import") and not imports_stylesheet(root, part["file"]):
+            imports.append(part["import"])
+    return copied, kept, ui, npm, imports
+
+
+def print_result(copied, kept, missing_ui, missing_npm, imports, root):
+    """Print what was copied and kept, and the steps the project still needs."""
     for path in copied:
         print(f"copied: {path}")
     for path in kept:
@@ -203,7 +223,6 @@ def main():
             f"next: add to the project's stylesheet, after the import of theme.css: {line}"
         )
     print(f"PASS: {len(copied)} copied, {len(kept)} kept, into {root}")
-    return 0
 
 
 if __name__ == "__main__":
