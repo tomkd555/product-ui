@@ -34,7 +34,9 @@ import re
 import shutil
 import sys
 
-KIT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "kit")
+KIT_DIR = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "assets", "kit"
+)
 
 
 def load_parts():
@@ -55,8 +57,9 @@ def with_needs(names, by_name):
 
 def is_electron_vite(project):
     """Whether the project has electron-vite's layout: src/main and src/renderer/src."""
-    return (os.path.isdir(os.path.join(project, "src", "main"))
-            and os.path.isdir(os.path.join(project, "src", "renderer", "src")))
+    return os.path.isdir(os.path.join(project, "src", "main")) and os.path.isdir(
+        os.path.join(project, "src", "renderer", "src")
+    )
 
 
 def installed_packages(project):
@@ -80,13 +83,7 @@ def imports_stylesheet(root, name):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Copy the ready-made parts of the kit into a project.")
-    parser.add_argument("project", nargs="?", help="the project directory")
-    parser.add_argument("parts", nargs="*", help="the parts to copy (default: every part)")
-    parser.add_argument("--list", action="store_true", help="print the parts and what each gives")
-    parser.add_argument("--force", action="store_true", help="replace a file the project already holds (of the named parts, else of every part)")
-    parser.add_argument("--json", action="store_true", help="emit machine-readable output")
-    args = parser.parse_args()
+    args = parse_args()
 
     parts = load_parts()
     by_name = {part["name"]: part for part in parts}
@@ -95,14 +92,19 @@ def main():
             print(json.dumps(parts, ensure_ascii=False, indent=2))
         else:
             for part in parts:
-                print(f"{part['name']} ({part['file']})\n  gives: {part['gives']}\n  customise: {part['customise']}")
+                print(
+                    f"{part['name']} ({part['file']})\n  gives: {part['gives']}\n  customise: {part['customise']}"
+                )
         return 0
     if not args.project or not os.path.isdir(args.project):
         print(f"FAIL: no such directory: {args.project}", file=sys.stderr)
         return 1
     unknown = [name for name in args.parts if name not in by_name]
     if unknown:
-        print(f"FAIL: unknown part: {', '.join(unknown)}; --list prints the parts", file=sys.stderr)
+        print(
+            f"FAIL: unknown part: {', '.join(unknown)}; --list prints the parts",
+            file=sys.stderr,
+        )
         return 1
 
     project = os.path.abspath(args.project)
@@ -110,18 +112,82 @@ def main():
     if electron:
         root = os.path.join(project, "src", "renderer", "src")
     else:
-        root = os.path.join(project, "src") if os.path.isdir(os.path.join(project, "src")) else project
-    desktop = [name for name, part in by_name.items() if part.get("layout") == "electron"]
+        root = (
+            os.path.join(project, "src")
+            if os.path.isdir(os.path.join(project, "src"))
+            else project
+        )
+    desktop = [
+        name for name, part in by_name.items() if part.get("layout") == "electron"
+    ]
     wrong = [name for name in args.parts if name in desktop and not electron]
     if wrong:
-        print(f"FAIL: {', '.join(wrong)} needs electron-vite's layout (src/main and src/renderer/src) in {project}", file=sys.stderr)
+        print(
+            f"FAIL: {', '.join(wrong)} needs electron-vite's layout (src/main and src/renderer/src) in {project}",
+            file=sys.stderr,
+        )
         return 1
     default = desktop if electron else [name for name in by_name if name not in desktop]
     # On electron-vite the window's parts always go in; a named part (form-field, line-grid) is one a pane or the
     # document area imports, and it joins them.
-    chosen = with_needs((desktop + [n for n in args.parts if n not in desktop]) if electron else (args.parts or default), by_name)
+    chosen = with_needs(
+        (desktop + [n for n in args.parts if n not in desktop])
+        if electron
+        else (args.parts or default),
+        by_name,
+    )
     # --force replaces the parts named on the command line; with none named it replaces every chosen part.
     forced = set(args.parts) if args.parts else set(chosen)
+    copied, kept, ui, npm, imports = copy_parts(
+        chosen, by_name, project, root, args, forced
+    )
+
+    ui_dir = os.path.join(root, "components", "ui")
+    missing_ui = [c for c in ui if not os.path.exists(os.path.join(ui_dir, c + ".tsx"))]
+    packages = installed_packages(project)
+    missing_npm = [p for p in npm if packages is None or p not in packages]
+    result = {
+        "status": "PASS",
+        "root": root,
+        "copied": copied,
+        "kept": kept,
+        "shadcn_add": missing_ui,
+        "npm_install": missing_npm,
+        "stylesheet_imports": imports,
+    }
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    print_result(copied, kept, missing_ui, missing_npm, imports, root)
+    return 0
+
+
+def parse_args():
+    """Parse the command line."""
+    parser = argparse.ArgumentParser(
+        description="Copy the ready-made parts of the kit into a project."
+    )
+    parser.add_argument("project", nargs="?", help="the project directory")
+    parser.add_argument(
+        "parts", nargs="*", help="the parts to copy (default: every part)"
+    )
+    parser.add_argument(
+        "--list", action="store_true", help="print the parts and what each gives"
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace a file the project already holds (of the named parts, else of every part)",
+    )
+    parser.add_argument(
+        "--json", action="store_true", help="emit machine-readable output"
+    )
+    args = parser.parse_args()
+    return args
+
+
+def copy_parts(chosen, by_name, project, root, args, forced):
+    """Copy the chosen parts into root and collect what each part needs."""
     copied, kept, ui, npm, imports = [], [], [], [], []
     for name in chosen:
         part = by_name[name]
@@ -139,16 +205,11 @@ def main():
         npm += [p for p in part.get("npm", []) if p not in npm]
         if part.get("import") and not imports_stylesheet(root, part["file"]):
             imports.append(part["import"])
+    return copied, kept, ui, npm, imports
 
-    ui_dir = os.path.join(root, "components", "ui")
-    missing_ui = [c for c in ui if not os.path.exists(os.path.join(ui_dir, c + ".tsx"))]
-    packages = installed_packages(project)
-    missing_npm = [p for p in npm if packages is None or p not in packages]
-    result = {"status": "PASS", "root": root, "copied": copied, "kept": kept,
-              "shadcn_add": missing_ui, "npm_install": missing_npm, "stylesheet_imports": imports}
-    if args.json:
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0
+
+def print_result(copied, kept, missing_ui, missing_npm, imports, root):
+    """Print what was copied and kept, and the steps the project still needs."""
     for path in copied:
         print(f"copied: {path}")
     for path in kept:
@@ -158,12 +219,15 @@ def main():
     if missing_npm:
         print(f"next: npm install {' '.join(missing_npm)}")
     for line in imports:
-        print(f"next: add to the project's stylesheet, after the import of theme.css: {line}")
+        print(
+            f"next: add to the project's stylesheet, after the import of theme.css: {line}"
+        )
     print(f"PASS: {len(copied)} copied, {len(kept)} kept, into {root}")
-    return 0
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # a cp932 or cp1252 console cannot print Japanese
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )  # a cp932 or cp1252 console cannot print Japanese
     sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())

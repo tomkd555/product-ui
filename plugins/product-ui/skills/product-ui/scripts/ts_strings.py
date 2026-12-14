@@ -36,20 +36,45 @@ JAPANESE = re.compile(r"[぀-ヿ一-鿿]")
 
 # Ordered: the first segment that matches decides the kind.
 KEY_KIND = [
-    ("error", "error"), ("err", "error"), ("invalid", "error"), ("failed", "error"),
-    ("button", "button"), ("btn", "button"), ("action", "button"), ("cta", "button"),
-    ("label", "label"), ("field", "label"),
-    ("title", "heading"), ("heading", "heading"),
-    ("tooltip", "tooltip"), ("hint", "tooltip"),
+    ("error", "error"),
+    ("err", "error"),
+    ("invalid", "error"),
+    ("failed", "error"),
+    ("button", "button"),
+    ("btn", "button"),
+    ("action", "button"),
+    ("cta", "button"),
+    ("label", "label"),
+    ("field", "label"),
+    ("title", "heading"),
+    ("heading", "heading"),
+    ("tooltip", "tooltip"),
+    ("hint", "tooltip"),
     ("placeholder", "placeholder"),
     ("link", "link"),
 ]
 
 # A script entry whose key ends in one of these words is copy, classified by KEY_KIND.
-UI_KEYS = {"title", "heading", "label", "description", "text", "message", "body", "caption",
-           "subtitle", "question", "answer", "placeholder", "button", "cta"}
+UI_KEYS = {
+    "title",
+    "heading",
+    "label",
+    "description",
+    "text",
+    "message",
+    "body",
+    "caption",
+    "subtitle",
+    "question",
+    "answer",
+    "placeholder",
+    "button",
+    "cta",
+}
 
-TS_ENTRY = re.compile(r"[\"']?(?P<key>[A-Za-z0-9_.\-]+)[\"']?\s*:\s*[\"'](?P<text>[^\"']+)[\"']")
+TS_ENTRY = re.compile(
+    r"[\"']?(?P<key>[A-Za-z0-9_.\-]+)[\"']?\s*:\s*[\"'](?P<text>[^\"']+)[\"']"
+)
 
 # A // straight after a scheme (https://) is a URL, and stays.
 COMMENT = re.compile(r"/\*.*?\*/|(?<![A-Za-z]:)//[^\n]*|<!--.*?-->", re.DOTALL)
@@ -119,11 +144,15 @@ def literals(body):
         if not found:
             return
         start = found.start()
-        end = _template_end(body, start) if body[start] == "`" else _quoted_end(body, start)
+        end = (
+            _template_end(body, start)
+            if body[start] == "`"
+            else _quoted_end(body, start)
+        )
         if end is None:
             i = start + 1
         else:
-            yield start, body[start + 1:end]
+            yield start, body[start + 1 : end]
             i = end + 1
 
 
@@ -133,13 +162,18 @@ def _object_around(body, start, end):
     right = body.find("}", end, end + 300)
     if left < 0 or right < 0 or "}" in body[left:start]:
         return ""
-    return body[left:right + 1]
+    return body[left : right + 1]
+
+
 def _owner_name(body, start):
     """The name an object literal is bound to (`errors = {`, `classNames: {`); "" outside one."""
     left = body.rfind("{", max(0, start - 300), start)
     if left < 0 or "}" in body[left:start]:
         return ""
-    owner = re.search(r"([A-Za-z_][\w.]*)\s*(?::\s*[\w<>,\s\[\]|]+)?\s*[:=]\s*$", body[max(0, left - 80):left])
+    owner = re.search(
+        r"([A-Za-z_][\w.]*)\s*(?::\s*[\w<>,\s\[\]|]+)?\s*[:=]\s*$",
+        body[max(0, left - 80) : left],
+    )
     return owner.group(1) if owner else ""
 
 
@@ -152,7 +186,9 @@ def _owner_kind(body, start):
 CLASS_OWNER = re.compile(r"(?i)class(es|names?)$")
 KEY_BEFORE = re.compile(r"(?P<key>[A-Za-z_][\w.\-]*)[\"']?\s*:\s*$")
 ASSIGN_BEFORE = re.compile(r"(?P<key>[A-Za-z_][\w.\-]*)\s*=\s*[\[(]?\s*$")
-SKIP_LINE =re.compile(r"console\.|logger\.|\bthrow\b|^\s*import\b|^\s*export\b[^\n]*\bfrom\b")
+SKIP_LINE = re.compile(
+    r"console\.|logger\.|\bthrow\b|^\s*import\b|^\s*export\b[^\n]*\bfrom\b"
+)
 WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+")
 
 
@@ -182,7 +218,9 @@ def looks_like_copy(text):
     if re.fullmatch(r"[A-Za-z]+", text):
         return True
     # Anything else that reads as one identifier or path is markup.
-    return bool(re.search(r"[A-Za-z]{2,}", text)) and not re.fullmatch(r"[\w\-./:#]+", text)
+    return bool(re.search(r"[A-Za-z]{2,}", text)) and not re.fullmatch(
+        r"[\w\-./:#]+", text
+    )
 
 
 def _walk(node, prefix, body, found):
@@ -194,8 +232,15 @@ def _walk(node, prefix, body, found):
             _walk(value, f"{prefix}.{index}", body, found)
     elif isinstance(node, str) and looks_like_copy(node):
         offset = body.find(json.dumps(node, ensure_ascii=False)[1:-1])
-        found.append(Entry(node, kind_from_key(prefix), prefix,
-                           line_of(body, offset) if offset >= 0 else 1, max(offset, 0)))
+        found.append(
+            Entry(
+                node,
+                kind_from_key(prefix),
+                prefix,
+                line_of(body, offset) if offset >= 0 else 1,
+                max(offset, 0),
+            )
+        )
 
 
 def catalog_entries(body, path):
@@ -211,8 +256,15 @@ def catalog_entries(body, path):
     for match in TS_ENTRY.finditer(body):
         text = match.group("text")
         if looks_like_copy(text):
-            found.append(Entry(text, kind_from_key(match.group("key")), match.group("key"),
-                               line_of(body, match.start()), match.start("text")))
+            found.append(
+                Entry(
+                    text,
+                    kind_from_key(match.group("key")),
+                    match.group("key"),
+                    line_of(body, match.start()),
+                    match.start("text"),
+                )
+            )
     return found
 
 
@@ -237,24 +289,35 @@ def script_entries(body, embedded=False):
         number = line_of(body, start)
         if SKIP_LINE.search(lines[number - 1]):
             continue
-        if embedded and re.search(r"[\w\-]=$", body[max(0, start - 2):start]):
+        if embedded and re.search(r"[\w\-]=$", body[max(0, start - 2) : start]):
             continue
-        text = re.sub(r"\\(.)", lambda m: " " if m.group(1) == "n" else m.group(1), inner)
+        text = re.sub(
+            r"\\(.)", lambda m: " " if m.group(1) == "n" else m.group(1), inner
+        )
         key = None
-        window = body[max(0, start - 60):start]
-        before = KEY_BEFORE.search(window) or (ASSIGN_BEFORE.search(window) if embedded else None)
+        window = body[max(0, start - 60) : start]
+        before = KEY_BEFORE.search(window) or (
+            ASSIGN_BEFORE.search(window) if embedded else None
+        )
         if before and before.group("key") == "document.title":
             continue  # the document title, like <title>, names the product by design
-        if before and ((WORD.findall(before.group("key")) or [""])[-1].lower() in UI_KEYS
-                       or (embedded and kind_from_key(before.group("key")) != "prose"
-                           and (JAPANESE.search(text) or reads_as_sentence(text)))):
+        if before and (
+            (WORD.findall(before.group("key")) or [""])[-1].lower() in UI_KEYS
+            or (
+                embedded
+                and kind_from_key(before.group("key")) != "prose"
+                and (JAPANESE.search(text) or reads_as_sentence(text))
+            )
+        ):
             if not (looks_like_copy(text) or (embedded and JAPANESE.search(text))):
                 continue
             if CLASS_OWNER.search(_owner_name(body, start)):
                 continue  # classNames = { actionButton: "!h-8 !text-sm" }: class lists keyed by the part they style
             key = before.group("key")
             kind = kind_from_key(key)
-            if kind == "label" and LINK_KEY.search(_object_around(body, start, start + len(inner) + 2)):
+            if kind == "label" and LINK_KEY.search(
+                _object_around(body, start, start + len(inner) + 2)
+            ):
                 kind = "link"
             if kind != "error" and _owner_kind(body, start) == "error":
                 kind = "error"  # errors = { title: "件名を入力してください。" }: the object names the kind, the key the field
@@ -266,7 +329,9 @@ def script_entries(body, embedded=False):
     return found
 
 
-SCRIPT_BLOCK = re.compile(r"(<script\b[^<>]*>)(.*?)(</script>)", re.DOTALL | re.IGNORECASE)
+SCRIPT_BLOCK = re.compile(
+    r"(<script\b[^<>]*>)(.*?)(</script>)", re.DOTALL | re.IGNORECASE
+)
 
 
 def component_entries(body, path):
@@ -286,44 +351,73 @@ def component_entries(body, path):
 
 def self_check():
     """Assert the rule on a small sample; raise AssertionError on a mismatch."""
-    body = ('export const A = [\n'
-            '  { title: "概要", emptyText: "Nothing here", topic: "残価設定", cls: "px-4 py-2" },\n'
-            '  { question: \'どうなりますか。\' },\n'
-            '];\n'
-            'console.log("ログ");\n'
-            '// title: "コメント"\n'
-            'throw new Error("失敗しました");\n')
+    body = (
+        "export const A = [\n"
+        '  { title: "概要", emptyText: "Nothing here", topic: "残価設定", cls: "px-4 py-2" },\n'
+        "  { question: 'どうなりますか。' },\n"
+        "];\n"
+        'console.log("ログ");\n'
+        '// title: "コメント"\n'
+        'throw new Error("失敗しました");\n'
+    )
     got = [(e.text, e.kind, e.key, e.line) for e in script_entries(body)]
-    assert got == [("概要", "heading", "title", 2), ("Nothing here", "prose", "emptyText", 2),
-                   ("残価設定", "prose", None, 2), ("どうなりますか。", "prose", "question", 3)], got
+    assert got == [
+        ("概要", "heading", "title", 2),
+        ("Nothing here", "prose", "emptyText", 2),
+        ("残価設定", "prose", None, 2),
+        ("どうなりますか。", "prose", "question", 3),
+    ], got
     first = script_entries(body)[0]
-    assert body[first.offset:first.offset + 2] == "概要"
+    assert body[first.offset : first.offset + 2] == "概要"
     long = "/* " + "x" * 300 + " */\n" + body
-    assert long[script_entries(long)[0].offset:][:2] == "概要"
-    tsx = ('const nameError = "名前を入力してください";\n'
-           'const cls = "px-4 flex";\n'
-           'const msg = ok ? "Saved the file." : "x";\n'
-           '<Input placeholder="メール" className="a b" />\n')
+    assert long[script_entries(long)[0].offset :][:2] == "概要"
+    tsx = (
+        'const nameError = "名前を入力してください";\n'
+        'const cls = "px-4 flex";\n'
+        'const msg = ok ? "Saved the file." : "x";\n'
+        '<Input placeholder="メール" className="a b" />\n'
+    )
     got = [(e.text, e.kind, e.key) for e in component_entries(tsx, "A.tsx")]
-    assert got == [("名前を入力してください", "error", "nameError"),
-                   ("Saved the file.", "prose", None)], got
-    vue = '<template><p>"あ"</p></template>\n<script>\nconst a = ["いろは"];\n</script>\n'
+    assert got == [
+        ("名前を入力してください", "error", "nameError"),
+        ("Saved the file.", "prose", None),
+    ], got
+    vue = (
+        '<template><p>"あ"</p></template>\n<script>\nconst a = ["いろは"];\n</script>\n'
+    )
     got = [(e.text, e.line) for e in component_entries(vue, "A.vue")]
     assert got == [("いろは", 3)], got
-    nested = ("const a = `${(yen / 10000).toLocaleString('ja-JP', { maximumFractionDigits: 2 })}万円`\n"
-              "}\n"
-              "const b = `${yen}円`\n"
-              "function age(n) {\n"
-              "  return n === 0 ? '新築' : `築${n}年`\n")
+    nested = (
+        "const a = `${(yen / 10000).toLocaleString('ja-JP', { maximumFractionDigits: 2 })}万円`\n"
+        "}\n"
+        "const b = `${yen}円`\n"
+        "function age(n) {\n"
+        "  return n === 0 ? '新築' : `築${n}年`\n"
+    )
     got = [(e.text, e.line) for e in script_entries(nested)]
-    assert got == [("${(yen / 10000).toLocaleString('ja-JP', { maximumFractionDigits: 2 })}万円", 1),
-                   ("${yen}円", 3), ("新築", 5), ("築${n}年", 5)], got
-    links = ('const FOOTER = [{ label: "利用規約", href: "/terms" }, { to: "/help", label: "ヘルプ" }]\n'
-             'const FIELDS = [{ name: "mail", label: "メールアドレス" }]\n')
+    assert got == [
+        (
+            "${(yen / 10000).toLocaleString('ja-JP', { maximumFractionDigits: 2 })}万円",
+            1,
+        ),
+        ("${yen}円", 3),
+        ("新築", 5),
+        ("築${n}年", 5),
+    ], got
+    links = (
+        'const FOOTER = [{ label: "利用規約", href: "/terms" }, { to: "/help", label: "ヘルプ" }]\n'
+        'const FIELDS = [{ name: "mail", label: "メールアドレス" }]\n'
+    )
     got = [(e.text, e.kind) for e in script_entries(links)]
-    assert got == [("利用規約", "link"), ("ヘルプ", "link"), ("メールアドレス", "label")], got
+    assert got == [
+        ("利用規約", "link"),
+        ("ヘルプ", "link"),
+        ("メールアドレス", "label"),
+    ], got
     catalog = catalog_entries('{"form": {"label": "名前"}}', "ja.json")
-    assert [(e.text, e.kind, e.key, e.line) for e in catalog] == [("名前", "label", "form.label", 1)]
+    assert [(e.text, e.kind, e.key, e.line) for e in catalog] == [
+        ("名前", "label", "form.label", 1)
+    ]
 
 
 if __name__ == "__main__":

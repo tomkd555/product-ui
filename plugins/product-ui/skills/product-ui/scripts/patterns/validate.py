@@ -23,7 +23,9 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "profiles"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "profiles")
+)
 import conventions  # noqa: E402
 import library  # noqa: E402
 
@@ -56,12 +58,35 @@ def check_pattern(name, doc, rep):
     pid = doc.get("id")
     if isinstance(pid, str):
         if not ID.match(pid):
-            rep.error("PV2", name, f"id `{pid}` is not dotted lower case (`collection.row.resource`)")
+            rep.error(
+                "PV2",
+                name,
+                f"id `{pid}` is not dotted lower case (`collection.row.resource`)",
+            )
         if name != pid + ".json":
             rep.error("PV2", name, f"the file name must be the id: `{pid}.json`")
     if doc.get("kind") not in library.KINDS:
-        rep.error("PV1", name, f"kind `{doc.get('kind')}` is outside {', '.join(library.KINDS)}")
+        rep.error(
+            "PV1",
+            name,
+            f"kind `{doc.get('kind')}` is outside {', '.join(library.KINDS)}",
+        )
 
+    check_slots(doc, name, rep)
+
+    check_evidence(doc, name, rep)
+
+    for stack in doc.get("maps_to") or {}:
+        if stack not in library.STACKS:
+            rep.error(
+                "PV1",
+                f"{name} maps_to",
+                f"`{stack}` is outside {', '.join(library.STACKS)}",
+            )
+
+
+def check_slots(doc, name, rep):
+    """PV3 on the slots of one pattern."""
     seen = set()
     for i, slot in enumerate(doc.get("slots") or []):
         where = f"{name} slots[{i}]"
@@ -72,30 +97,65 @@ def check_pattern(name, doc, rep):
             rep.error("PV3", where, f"slot `{slot['id']}` appears twice")
         seen.add(slot["id"])
         if slot.get("takes") not in library.TAKES:
-            rep.error("PV3", where, f"takes `{slot.get('takes')}` is outside {', '.join(library.TAKES)}")
+            rep.error(
+                "PV3",
+                where,
+                f"takes `{slot.get('takes')}` is outside {', '.join(library.TAKES)}",
+            )
         if not isinstance(slot.get("required"), bool):
             rep.error("PV3", where, "`required` must be true or false")
         lo, hi = slot.get("min"), slot.get("max", 1)
         if hi is not None and (not isinstance(hi, int) or hi < 1):
-            rep.error("PV3", where, "`max` is a whole number of 1 or more, or null for no limit")
-        if lo is not None and (not isinstance(lo, int) or lo < 0 or (isinstance(hi, int) and lo > hi)):
+            rep.error(
+                "PV3",
+                where,
+                "`max` is a whole number of 1 or more, or null for no limit",
+            )
+        if lo is not None and (
+            not isinstance(lo, int) or lo < 0 or (isinstance(hi, int) and lo > hi)
+        ):
             rep.error("PV3", where, "`min` is a whole number from 0 to `max`")
         if slot.get("required") and lo == 0:
             rep.error("PV3", where, "a required slot cannot take `min: 0`")
-        if "of" in slot and (slot["of"] not in library.OF_KEYS or slot.get("takes") not in library.OBJECT_TAKES):
-            rep.error("PV3", where, f"`of` is one of {', '.join(library.OF_KEYS)}, on a slot that takes from an object")
-        if "from_key" in slot and (slot["from_key"] not in library.FROM_KEYS or slot.get("takes") in library.OBJECT_TAKES):
-            rep.error("PV3", where, f"`from_key` is one of {', '.join(library.FROM_KEYS)}, on a slot written on the screen")
+        if "of" in slot and (
+            slot["of"] not in library.OF_KEYS
+            or slot.get("takes") not in library.OBJECT_TAKES
+        ):
+            rep.error(
+                "PV3",
+                where,
+                f"`of` is one of {', '.join(library.OF_KEYS)}, on a slot that takes from an object",
+            )
+        if "from_key" in slot and (
+            slot["from_key"] not in library.FROM_KEYS
+            or slot.get("takes") in library.OBJECT_TAKES
+        ):
+            rep.error(
+                "PV3",
+                where,
+                f"`from_key` is one of {', '.join(library.FROM_KEYS)}, on a slot written on the screen",
+            )
         if "from_convention" in slot:
             ref = CONVENTION_REF.match(str(slot["from_convention"]))
-            if not ref or ref.group("item") not in conventions.ITEMS or slot.get("takes") in library.OBJECT_TAKES:
-                rep.error("PV3", where, "`from_convention` names an item of references/profiles.md "
-                          "(`keys.function`, `confirm.buttons[0]`), on a slot written on the screen")
+            if (
+                not ref
+                or ref.group("item") not in conventions.ITEMS
+                or slot.get("takes") in library.OBJECT_TAKES
+            ):
+                rep.error(
+                    "PV3",
+                    where,
+                    "`from_convention` names an item of references/profiles.md "
+                    "(`keys.function`, `confirm.buttons[0]`), on a slot written on the screen",
+                )
     if not doc.get("slots"):
         rep.error("PV3", name, "a pattern has at least one slot")
     elif not any(s.get("required") for s in doc["slots"] if isinstance(s, dict)):
         rep.error("PV3", name, "a pattern has at least one required slot")
 
+
+def check_evidence(doc, name, rep):
+    """PV5 on the evidence of one pattern and on the sources its rules cite."""
     evidence_ids = set()
     for i, ev in enumerate(doc.get("evidence") or []):
         where = f"{name} evidence[{i}]"
@@ -111,20 +171,32 @@ def check_pattern(name, doc, rep):
     if not doc.get("evidence"):
         rep.error("PV5", name, "a pattern names at least one source")
     if doc.get("evidence_status") not in library.EVIDENCE_STATUS:
-        rep.error("PV5", name, f"evidence_status is one of {', '.join(library.EVIDENCE_STATUS)}")
+        rep.error(
+            "PV5",
+            name,
+            f"evidence_status is one of {', '.join(library.EVIDENCE_STATUS)}",
+        )
 
     for i, rule in enumerate(doc.get("rules") or []):
         where = f"{name} rules[{i}]"
-        if not isinstance(rule, dict) or not isinstance(rule.get("rule"), str) or not isinstance(rule.get("from"), list):
-            rep.error("PV5", where, "a rule is an object with `rule` (text) and `from` (a list)")
+        if (
+            not isinstance(rule, dict)
+            or not isinstance(rule.get("rule"), str)
+            or not isinstance(rule.get("from"), list)
+        ):
+            rep.error(
+                "PV5",
+                where,
+                "a rule is an object with `rule` (text) and `from` (a list)",
+            )
             continue
         for ref in rule["from"]:
             if ref != library.OWN_RULE and ref not in evidence_ids:
-                rep.error("PV5", where, f"`from` names `{ref}`, which is neither an evidence id of this pattern nor `{library.OWN_RULE}`")
-
-    for stack in (doc.get("maps_to") or {}):
-        if stack not in library.STACKS:
-            rep.error("PV1", f"{name} maps_to", f"`{stack}` is outside {', '.join(library.STACKS)}")
+                rep.error(
+                    "PV5",
+                    where,
+                    f"`from` names `{ref}`, which is neither an evidence id of this pattern nor `{library.OWN_RULE}`",
+                )
 
 
 def check_index(index, patterns, rep):
@@ -137,9 +209,17 @@ def check_index(index, patterns, rep):
     for i, row in enumerate(rows):
         where = f"{library.INDEX_FILE} rows[{i}]"
         if row.get("content") not in library.CONTENT:
-            rep.error("PV6", where, f"content `{row.get('content')}` is outside {', '.join(library.CONTENT)}")
-        if "job" in row and (not isinstance(row["job"], list) or not set(row["job"]) <= set(library.JOBS)):
-            rep.error("PV6", where, f"job is a list drawn from {', '.join(library.JOBS)}")
+            rep.error(
+                "PV6",
+                where,
+                f"content `{row.get('content')}` is outside {', '.join(library.CONTENT)}",
+            )
+        if "job" in row and (
+            not isinstance(row["job"], list) or not set(row["job"]) <= set(library.JOBS)
+        ):
+            rep.error(
+                "PV6", where, f"job is a list drawn from {', '.join(library.JOBS)}"
+            )
         if "compare" in row and not isinstance(row["compare"], bool):
             rep.error("PV6", where, "compare is true or false")
         pid = row.get("pattern")
@@ -152,18 +232,36 @@ def check_index(index, patterns, rep):
             reached.add(pid)
     for i, row in enumerate(index.get("attach") or []):
         where = f"{library.INDEX_FILE} attach[{i}]"
-        if not isinstance(row.get("content"), list) or not row["content"] or not set(row["content"]) <= set(library.CONTENT):
-            rep.error("PV6", where, f"content is a list drawn from {', '.join(library.CONTENT)}")
+        if (
+            not isinstance(row.get("content"), list)
+            or not row["content"]
+            or not set(row["content"]) <= set(library.CONTENT)
+        ):
+            rep.error(
+                "PV6",
+                where,
+                f"content is a list drawn from {', '.join(library.CONTENT)}",
+            )
         if "key" in row and row["key"] not in library.FROM_KEYS:
             rep.error("PV6", where, f"key is one of {', '.join(library.FROM_KEYS)}")
         for item, values in (row.get("when") or {}).items():
-            if item not in conventions.ITEMS or not isinstance(values, list) or not values:
-                rep.error("PV6", where, f"`when` maps an item of references/profiles.md to a list of values, found `{item}`")
+            if (
+                item not in conventions.ITEMS
+                or not isinstance(values, list)
+                or not values
+            ):
+                rep.error(
+                    "PV6",
+                    where,
+                    f"`when` maps an item of references/profiles.md to a list of values, found `{item}`",
+                )
         if row.get("pattern") not in patterns:
             rep.error("PV6", where, f"pattern `{row.get('pattern')}` has no file")
         else:
             reached.add(row["pattern"])
-    for content, job, compare in itertools.product(library.CONTENT, library.JOBS, (True, False)):
+    for content, job, compare in itertools.product(
+        library.CONTENT, library.JOBS, (True, False)
+    ):
         hits = [r for r in rows if library.row_matches(r, content, job, compare)]
         case = f"content {content}, job {job}, compare {'yes' if compare else 'no'}"
         if not hits:
@@ -205,9 +303,15 @@ def validate(directory):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Validate the product-ui pattern library.")
-    parser.add_argument("dir", nargs="?", default=library.PATTERN_DIR, help="the patterns directory")
-    parser.add_argument("--json", action="store_true", help="emit machine-readable output")
+    parser = argparse.ArgumentParser(
+        description="Validate the product-ui pattern library."
+    )
+    parser.add_argument(
+        "dir", nargs="?", default=library.PATTERN_DIR, help="the patterns directory"
+    )
+    parser.add_argument(
+        "--json", action="store_true", help="emit machine-readable output"
+    )
     args = parser.parse_args()
     if not os.path.isdir(args.dir):
         print(f"FAIL: no such directory: {args.dir}", file=sys.stderr)
@@ -215,8 +319,19 @@ def main():
     rep = validate(args.dir)
     status = "FAIL" if rep.errors else "PASS"
     if args.json:
-        print(json.dumps({"status": status, "error_count": len(rep.errors), "warning_count": len(rep.warnings),
-                          "errors": rep.errors, "warnings": rep.warnings}, indent=2, ensure_ascii=False))
+        print(
+            json.dumps(
+                {
+                    "status": status,
+                    "error_count": len(rep.errors),
+                    "warning_count": len(rep.warnings),
+                    "errors": rep.errors,
+                    "warnings": rep.warnings,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
     else:
         for item in rep.errors:
             print(f"ERROR [{item['id']}] {item['path']}: {item['message']}")
@@ -227,6 +342,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # a cp932 or cp1252 console cannot print Japanese
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )  # a cp932 or cp1252 console cannot print Japanese
     sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())
