@@ -30,7 +30,9 @@ import json
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "patterns"))
+sys.path.insert(
+    0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "patterns")
+)
 import library  # noqa: E402
 
 PROPERTY_TYPES = ("date", "time", "money", "percent", "count", "number", "free")
@@ -41,7 +43,9 @@ def map_parts(anatomy):
     out, have_id, links = [], False, 0
     for part in anatomy:
         role, kind = part["role"], part["type"]
-        if role == "heading" or (role == "link" and links == 0 and not have_id and "property" not in out):
+        if role == "heading" or (
+            role == "link" and links == 0 and not have_id and "property" not in out
+        ):
             out.append("identifier")
             have_id = True
         elif role == "link" or role == "button":
@@ -67,7 +71,13 @@ def fit(pattern, takes):
     counts = {}
     for t in takes:
         counts[t] = counts.get(t, 0) + 1
-    alias = {"price": "property", "rating": "property", "variations": "property", "label": "property", "text": "property"}
+    alias = {
+        "price": "property",
+        "rating": "property",
+        "variations": "property",
+        "label": "property",
+        "text": "property",
+    }
     missing = []
     for slot in pattern["slots"]:
         if not slot.get("required"):
@@ -84,7 +94,9 @@ def fit(pattern, takes):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Compare captured specimens with a pattern.")
+    parser = argparse.ArgumentParser(
+        description="Compare captured specimens with a pattern."
+    )
     parser.add_argument("pattern")
     parser.add_argument("specimens", nargs="+")
     parser.add_argument("--json", action="store_true")
@@ -103,23 +115,42 @@ def main():
             continue
         takes = map_parts(spec.get("anatomy", []))
         missing, ordered = fit(pattern, takes)
-        rows.append({"specimen": spec.get("id"), "source": (spec.get("source") or {}).get("url"),
-                     "maps_to": takes, "missing": missing, "in_order": ordered, "fits": not missing})
+        rows.append(
+            {
+                "specimen": spec.get("id"),
+                "source": (spec.get("source") or {}).get("url"),
+                "maps_to": takes,
+                "missing": missing,
+                "in_order": ordered,
+                "fits": not missing,
+            }
+        )
     if not rows:
         print("FAIL: no readable specimen")
         return 1
     fits = sum(1 for r in rows if r["fits"])
     if args.json:
-        print(json.dumps({"pattern": args.pattern, "fits": fits, "specimens": rows}, ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                {"pattern": args.pattern, "fits": fits, "specimens": rows},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
     else:
         for r in rows:
             verdict = "fits" if r["fits"] else "misses " + ", ".join(r["missing"])
-            print(f"{r['specimen']}: {' → '.join(r['maps_to'])}: {verdict}" + ("" if r["in_order"] else "; out of order"))
+            print(
+                f"{r['specimen']}: {' → '.join(r['maps_to'])}: {verdict}"
+                + ("" if r["in_order"] else "; out of order")
+            )
         print(f"{args.pattern}: {fits} of {len(rows)} specimen(s) fit")
     return 0
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # a cp932 or cp1252 console cannot print Japanese
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )  # a cp932 or cp1252 console cannot print Japanese
     sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())

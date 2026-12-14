@@ -135,6 +135,7 @@ const profile = (process.env.TEMP || process.env.TMPDIR || '/tmp') + '/cdp-profi
 
 // Chrome refuses to start as root on Linux unless its sandbox is off; everywhere else it keeps the sandbox.
 const noSandbox = process.platform === 'linux' && process.getuid && process.getuid() === 0 ? ['--no-sandbox'] : [];
+// aislop-ignore-next-line security/shell-injection -- spawn without a shell: CH is the CHROME variable or a path found on disk, and every argument is passed as an array element
 const chrome = spawn(CH, ['--headless=new', '--disable-gpu', ...noSandbox, `--remote-debugging-port=${fixedPort}`,
   `--window-size=${width},${HEIGHT}`, '--user-data-dir=' + profile, 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -150,12 +151,12 @@ const closeBrowser = () => new Promise(resolve => {
       const bws = new WebSocket(JSON.parse(b).webSocketDebuggerUrl);
       bws.onopen = () => bws.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
       bws.onclose = done; bws.onerror = done;
-    } catch (e) { done(); }
+    } catch (_e) { done(); }
   }); }).on('error', done);
 });
-const killChrome = () => { try { if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); else chrome.kill(); } catch (e) {} };
+const killChrome = () => { try { if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); else chrome.kill(); } catch (_e) { /* the browser is already gone */ } };
 let quitting = false;
-const quit = code => { if (quitting) return; quitting = true; closeBrowser().then(() => { killChrome(); setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {} process.exit(code); }, 200); }); };
+const quit = code => { if (quitting) return; quitting = true; closeBrowser().then(() => { killChrome(); setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch (_e) { /* a profile still locked by Chrome stays in the temp folder */ } process.exit(code); }, 200); }); };
 const fail = msg => { if (quitting) return; console.error(msg); quit(2); };
 chrome.on('error', e => fail('cannot start chrome at ' + CH + ': ' + e.message));
 process.on('unhandledRejection', e => fail('REJ ' + (e && e.stack || e)));
@@ -296,7 +297,7 @@ const DUMP_EXPR = `(async () => {
     if (rule.selectorText && !ROOT_SEL.test(rule.selectorText)) continue;
     for (const prop of Array.from(rule.style)) if (prop.startsWith('--')) tokens[prop] = rootStyle.getPropertyValue(prop).trim();
   } };
-  for (const sheet of Array.from(d.styleSheets)) { try { collect(sheet.cssRules); } catch (e) {} }
+  for (const sheet of Array.from(d.styleSheets)) { try { collect(sheet.cssRules); } catch (_e) { /* a cross-origin sheet hides its rules */ } }
   // A custom property that holds a colour (a literal or a color-mix of other tokens) is resolved through a probe
   // element, so the checks can match an element's computed colour against the value the variable gives.
   const probe = d.createElement('span'); probe.style.position = 'absolute'; probe.style.left = '-9999px'; d.body.appendChild(probe);
@@ -311,6 +312,7 @@ const DUMP_EXPR = `(async () => {
   // Two colours in any notation compare by their rendered pixel, within 1/255 per channel and in alpha.
   const px = (() => { const cv = d.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
     return c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return cx.getImageData(0, 0, 1, 1).data; }; })();
+  // aislop-ignore-next-line ai-slop/unreachable-code -- the return above ends the px arrow; this line follows the IIFE
   const sameColour = (a, b) => { const p = px(a), q = px(b); return p.every((x, i) => Math.abs(x - q[i]) <= 1); };
   // A shadow draws when some layer has a visible colour and a non-zero length (Tailwind's shadow-none is a 0 0 #0000 layer).
   const shadowDraws = sh => sh !== 'none' && sh.split(/,(?![^(]*\\))/).some(l => { const c = (/\\w+\\([^)]*\\)/.exec(l) || ['rgb(0, 0, 0)'])[0]; return alphaOf(c) > 0 && /[1-9]/.test(l.replace(c, '')); });
@@ -1226,11 +1228,11 @@ const DUMP_EXPR = `(async () => {
   let page;
   for (let i = 0; i < STARTUP_TRIES && !page; i++) {
     await sleep(300);
-    if (!port) { try { port = Number(fs.readFileSync(profile + '/DevToolsActivePort', 'utf8').split(/\s/)[0]) || 0; } catch (e) {} if (!port) continue; }
+    if (!port) { try { port = Number(fs.readFileSync(profile + '/DevToolsActivePort', 'utf8').split(/\s/)[0]) || 0; } catch (_e) { /* Chrome has not written the port file yet */ } if (!port) continue; }
     try {
       const targets = await new Promise((res, rej) => http.get(`http://127.0.0.1:${port}/json`, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } }); }).on('error', rej));
       page = targets.find(t => t.type === 'page' && t.webSocketDebuggerUrl);
-    } catch (e) {}
+    } catch (_e) { /* the endpoint is not listening yet; the loop retries */ }
   }
   if (!page) return fail('chrome did not answer with a page target on port ' + (port || '(none assigned)'));
   const ws = new WebSocket(page.webSocketDebuggerUrl);

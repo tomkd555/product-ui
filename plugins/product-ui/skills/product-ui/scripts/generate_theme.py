@@ -61,8 +61,11 @@ SPACING_MARKER = "{{spacing_unit}}"
 BODY_MARKER = "{{body_text}}"
 FAMILY_JA = re.compile(r"\{\{family_ja\.(display|body)\}\}")
 GENERIC = re.compile(r"\{\{generic\.(display|body)\}\}")
-GENERICS = {"sans-serif": "ui-sans-serif, sans-serif", "serif": "ui-serif, serif",
-            "monospace": "ui-monospace, monospace"}
+GENERICS = {
+    "sans-serif": "ui-sans-serif, sans-serif",
+    "serif": "ui-serif, serif",
+    "monospace": "ui-monospace, monospace",
+}
 # Colours whose lines are dropped when color.<key> is absent.
 OPTIONAL_COLOURS = ("surface", "input", "success", "warning", "info")
 # The DADS preset: its components use the plugin's radius and shadow steps, which these
@@ -100,7 +103,10 @@ def get(doc, path):
 def dark_block(color_dark):
     if not color_dark:
         return ""
-    lines = [f"  --brand-{key.replace('_', '-')}: {value};" for key, value in color_dark.items()]
+    lines = [
+        f"  --brand-{key.replace('_', '-')}: {value};"
+        for key, value in color_dark.items()
+    ]
     return ".dark {\n" + "\n".join(lines) + "\n}"
 
 
@@ -122,21 +128,35 @@ def ja_line_height(size_px, body_height):
 
 
 def type_ramp(base_px, ratio, body_height, lang=None):
-    sizes = [base_px * ratio ** n for n in range(len(STEPS))]
+    sizes = [base_px * ratio**n for n in range(len(STEPS))]
     if lang == "ja":
-        heights = [body_height] + [ja_line_height(size, body_height) for size in sizes[1:]]
+        heights = [body_height] + [
+            ja_line_height(size, body_height) for size in sizes[1:]
+        ]
     else:
         heights = [body_height] + LINE_HEIGHTS[1:]
-    return [f"--text-{step}: {rem(size / 16)}; --text-{step}--line-height: {height:g};"
-            for step, size, height in zip(STEPS, sizes, heights)]
+    return [
+        f"--text-{step}: {rem(size / 16)}; --text-{step}--line-height: {height:g};"
+        for step, size, height in zip(STEPS, sizes, heights)
+    ]
 
 
 def render(template, doc):
     """Return (css, unfilled). unfilled lists placeholders that had no value and
     were not on a droppable line."""
-    surface_ref = "var(--brand-surface)" if get(doc, "color.surface") is not None else "var(--brand-background)"
-    input_ref = "var(--brand-input)" if get(doc, "color.input") is not None else "var(--brand-muted-foreground)"
-    absent = [f"--brand-{key}" for key in OPTIONAL_COLOURS if get(doc, f"color.{key}") is None]
+    surface_ref = (
+        "var(--brand-surface)"
+        if get(doc, "color.surface") is not None
+        else "var(--brand-background)"
+    )
+    input_ref = (
+        "var(--brand-input)"
+        if get(doc, "color.input") is not None
+        else "var(--brand-muted-foreground)"
+    )
+    absent = [
+        f"--brand-{key}" for key in OPTIONAL_COLOURS if get(doc, f"color.{key}") is None
+    ]
     dads = get(doc, "meta.reference") == DADS
     out, unfilled = [], []
     for line in template.split("\n"):
@@ -148,15 +168,28 @@ def render(template, doc):
                 out.append(block)
             continue
         if line.strip() in (RAMP_MARKER, SPACING_MARKER):
-            indent = line[:len(line) - len(line.lstrip())]
+            indent = line[: len(line) - len(line.lstrip())]
             if line.strip() == RAMP_MARKER:
-                base_px, ratio = get(doc, "typography.scale.base_px"), get(doc, "typography.scale.ratio")
+                base_px, ratio = (
+                    get(doc, "typography.scale.base_px"),
+                    get(doc, "typography.scale.ratio"),
+                )
                 if base_px is None or ratio is None:
-                    unfilled.extend(k for k, v in (("typography.scale.base_px", base_px),
-                                                   ("typography.scale.ratio", ratio)) if v is None)
+                    unfilled.extend(
+                        k
+                        for k, v in (
+                            ("typography.scale.base_px", base_px),
+                            ("typography.scale.ratio", ratio),
+                        )
+                        if v is None
+                    )
                     continue
-                out.extend(indent + text for text in type_ramp(base_px, ratio, body_leading(doc)[0],
-                                                               get(doc, "voice.lang")))
+                out.extend(
+                    indent + text
+                    for text in type_ramp(
+                        base_px, ratio, body_leading(doc)[0], get(doc, "voice.lang")
+                    )
+                )
             else:
                 unit = get(doc, "spacing.base_px")
                 if unit is None:
@@ -165,22 +198,38 @@ def render(template, doc):
                 out.append(f"{indent}--spacing: {rem(unit / 16)};")
             continue
         if line.strip() == BODY_MARKER:
-            indent = line[:len(line) - len(line.lstrip())]
+            indent = line[: len(line) - len(line.lstrip())]
             height, tracking = body_leading(doc)
-            out.extend([f"{indent}line-height: {height:g};", f"{indent}letter-spacing: {tracking};"])
+            out.extend(
+                [
+                    f"{indent}line-height: {height:g};",
+                    f"{indent}letter-spacing: {tracking};",
+                ]
+            )
             continue
-        line = FAMILY_JA.sub(lambda m: f'"{get(doc, f"typography.{m.group(1)}.family_ja")}", '
-                             if get(doc, f"typography.{m.group(1)}.family_ja") else "", line)
+        line = FAMILY_JA.sub(
+            lambda m: (
+                f'"{get(doc, f"typography.{m.group(1)}.family_ja")}", '
+                if get(doc, f"typography.{m.group(1)}.family_ja")
+                else ""
+            ),
+            line,
+        )
         if any(name in line for name in absent):
             continue
+
         def generic(match):
             name = get(doc, f"typography.{match.group(1)}.generic") or "sans-serif"
             if name not in GENERICS:
-                unfilled.append(f"typography.{match.group(1)}.generic (unknown value {name!r})")
+                unfilled.append(
+                    f"typography.{match.group(1)}.generic (unknown value {name!r})"
+                )
             return GENERICS.get(name, "sans-serif")
 
         line = GENERIC.sub(generic, line)
-        line = line.replace("{{surface_ref}}", surface_ref).replace("{{input_ref}}", input_ref)
+        line = line.replace("{{surface_ref}}", surface_ref).replace(
+            "{{input_ref}}", input_ref
+        )
         missing = []
 
         def fill(match):
@@ -206,30 +255,52 @@ def to_plain(css):
     bindings and the durations in one :root block, then .dark, the reduced-motion block
     and the base rules. Tailwind's resets (--text-*: initial), the DADS desktop breakpoint
     and comments are dropped."""
+
     def block(pattern):
         found = re.search(pattern, css, re.S | re.M)
         return found.group(1) if found else ""
 
-    theme = re.sub(r"\n?[ ]*--(?:(?:text|radius|shadow)-\*: initial|breakpoint-desktop: [^;]*);", "",
-                   block(r"^@theme inline \{\n(.*?)\n\}"))
+    theme = re.sub(
+        r"\n?[ ]*--(?:(?:text|radius|shadow)-\*: initial|breakpoint-desktop: [^;]*);",
+        "",
+        block(r"^@theme inline \{\n(.*?)\n\}"),
+    )
     theme = re.sub(r"[ ]*/\*.*?\*/\n", "", theme, flags=re.S)
-    parts = (block(r"^:root \{\n(.*?)\n\}"), theme, block(r"^:root \{\n(  --duration-.*?)\n\}"))
+    parts = (
+        block(r"^:root \{\n(.*?)\n\}"),
+        theme,
+        block(r"^:root \{\n(  --duration-.*?)\n\}"),
+    )
     root = "\n\n".join(re.sub(r"\n{3,}", "\n\n", part).strip("\n") for part in parts)
     base = re.sub(r"^  ", "", block(r"^@layer base \{\n(.*?)\n\}"), flags=re.M)
     dark = re.search(r"^\.dark \{.*?\n\}", css, re.S | re.M)
     media = re.search(r"^@media \(prefers-reduced-motion.*?\n\}", css, re.S | re.M)
-    return "\n\n".join(["/* theme.css: generated from tokens.json. Edit tokens.json and regenerate. */",
-                        ":root {\n" + root + "\n}"]
-                       + [found.group(0) for found in (dark, media) if found] + [base])
+    return "\n\n".join(
+        [
+            "/* theme.css: generated from tokens.json. Edit tokens.json and regenerate. */",
+            ":root {\n" + root + "\n}",
+        ]
+        + [found.group(0) for found in (dark, media) if found]
+        + [base]
+    )
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Generate theme.css from a product-ui tokens.json.")
+    parser = argparse.ArgumentParser(
+        description="Generate theme.css from a product-ui tokens.json."
+    )
     parser.add_argument("tokens", help="path to tokens.json")
-    parser.add_argument("--out", help="where to write theme.css (default: beside tokens.json)")
-    parser.add_argument("--template", help="template path (default: assets/theme.template.css)")
-    parser.add_argument("--plain", action="store_true",
-                        help="write plain CSS for a page with no build step (default when stack.renderer is html)")
+    parser.add_argument(
+        "--out", help="where to write theme.css (default: beside tokens.json)"
+    )
+    parser.add_argument(
+        "--template", help="template path (default: assets/theme.template.css)"
+    )
+    parser.add_argument(
+        "--plain",
+        action="store_true",
+        help="write plain CSS for a page with no build step (default when stack.renderer is html)",
+    )
     args = parser.parse_args()
 
     try:
@@ -240,19 +311,26 @@ def main():
         return 1
 
     here = os.path.dirname(os.path.abspath(__file__))
-    template_path = args.template or os.path.join(here, "..", "assets", "theme.template.css")
+    template_path = args.template or os.path.join(
+        here, "..", "assets", "theme.template.css"
+    )
     with open(template_path, encoding="utf-8") as handle:
         template = handle.read()
 
     css, unfilled = render(template, doc)
     if unfilled:
-        print("FAIL: unfilled placeholders: " + ", ".join(sorted(set(unfilled))), file=sys.stderr)
+        print(
+            "FAIL: unfilled placeholders: " + ", ".join(sorted(set(unfilled))),
+            file=sys.stderr,
+        )
         return 1
 
     if args.plain or get(doc, "meta.stack.renderer") == "html":
         css = to_plain(css)
 
-    out = args.out or os.path.join(os.path.dirname(os.path.abspath(args.tokens)), "theme.css")
+    out = args.out or os.path.join(
+        os.path.dirname(os.path.abspath(args.tokens)), "theme.css"
+    )
     with open(out, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(css if css.endswith("\n") else css + "\n")
     print(f"wrote {out}")
@@ -260,6 +338,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # a cp932 or cp1252 console cannot print Japanese
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )  # a cp932 or cp1252 console cannot print Japanese
     sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())

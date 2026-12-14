@@ -8,8 +8,8 @@ A field a dump lacks reads as "drawn": `effOpacity` falls back to the element's 
 to false, and a missing rect or font size skips the test that needs it.
 """
 
-OPACITY_MIN = 0.05        # at or under this effective opacity nothing is visible
-TINY_PX = 1.0             # a font size, or a rect side, at or under this draws no text
+OPACITY_MIN = 0.05  # at or under this effective opacity nothing is visible
+TINY_PX = 1.0  # a font size, or a rect side, at or under this draws no text
 
 
 def _px(value):
@@ -27,7 +27,9 @@ def rendered(entry, dump):
         return False
     rect = entry.get("rect") or {}
     w, h = rect.get("w"), rect.get("h")
-    if "sr-only" in (entry.get("cls") or "") or (w is not None and h is not None and min(w, h) <= TINY_PX):
+    if "sr-only" in (entry.get("cls") or "") or (
+        w is not None and h is not None and min(w, h) <= TINY_PX
+    ):
         return False
     if rect:
         viewport = dump.get("innerWidth") or (dump.get("viewport") or {}).get("width")

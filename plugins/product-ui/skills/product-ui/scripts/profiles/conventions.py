@@ -10,7 +10,9 @@ import json
 import os
 import re
 
-SKILL_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+SKILL_DIR = os.path.normpath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+)
 PROFILE_DIR = os.path.join(SKILL_DIR, "profiles")
 
 INHERIT = "inherit"
@@ -23,11 +25,38 @@ DISPLAY = ("bottom", "toolbar", "tooltip", "none")
 FUNCTION_KEYS = tuple(f"F{n}" for n in range(1, 13))
 # What a function key runs. A shortcut may also act on the lines of a slip, or on the document of a
 # desktop window (references/desktop.md).
-ACTIONS = ("register", "delete", "new", "lookup", "edit", "recall", "print", "search",
-           "save-as", "help", "next-region", "keytips")
-SHORTCUT_ACTIONS = ACTIONS + ("row-insert", "row-delete", "row-new",
-                              "undo", "redo", "cut", "copy", "paste", "select-all", "open", "save", "close",
-                              "find", "replace", "ribbon", "context-menu")
+ACTIONS = (
+    "register",
+    "delete",
+    "new",
+    "lookup",
+    "edit",
+    "recall",
+    "print",
+    "search",
+    "save-as",
+    "help",
+    "next-region",
+    "keytips",
+)
+SHORTCUT_ACTIONS = ACTIONS + (
+    "row-insert",
+    "row-delete",
+    "row-new",
+    "undo",
+    "redo",
+    "cut",
+    "copy",
+    "paste",
+    "select-all",
+    "open",
+    "save",
+    "close",
+    "find",
+    "replace",
+    "ribbon",
+    "context-menu",
+)
 # The operations a profile fixes a word for.
 WORDS = ("create", "save", "delete", "new", "lookup", "search", "clear", "cancel")
 REQUIRED_MARK = ("text", "asterisk")
@@ -39,22 +68,56 @@ MOTION_STEPS = ("fast", "base", "slow")
 KEYTIPS = ("alt", "none")
 CONFIRM_CLOSE = ("always", "never")
 # The operations of a desktop window a profile may fix a word for (references/desktop.md).
-WINDOW_WORDS = ("save_as", "undo", "redo", "cut", "copy", "paste", "open", "close", "print", "export",
-                "select_all", "replace")
+WINDOW_WORDS = (
+    "save_as",
+    "undo",
+    "redo",
+    "cut",
+    "copy",
+    "paste",
+    "open",
+    "close",
+    "print",
+    "export",
+    "select_all",
+    "replace",
+)
 
 # Every item of a profile, in the order the Conventions table prints them.
-ITEMS = (("keys.enter", "keys.enter_last", "keys.display", "keys.function", "keys.shortcuts")
-         + tuple(f"words.{w}" for w in WORDS)
-         + ("required_mark", "confirm.register", "confirm.sentence", "confirm.buttons",
-            "messages.error", "messages.result", "messages.duration_ms", "messages.max",
-            "waiting.block", "waiting.delay_ms", "motion"))
+ITEMS = (
+    ("keys.enter", "keys.enter_last", "keys.display", "keys.function", "keys.shortcuts")
+    + tuple(f"words.{w}" for w in WORDS)
+    + (
+        "required_mark",
+        "confirm.register",
+        "confirm.sentence",
+        "confirm.buttons",
+        "messages.error",
+        "messages.result",
+        "messages.duration_ms",
+        "messages.max",
+        "waiting.block",
+        "waiting.delay_ms",
+        "motion",
+    )
+)
 # The items of a desktop window. A profile may leave them out, and the Conventions table prints the
 # ones a profile or its product sets, after ITEMS.
-OPTIONAL_ITEMS = (tuple(f"words.{w}" for w in WINDOW_WORDS)
-                  + ("keys.keytips", "confirm.close", "confirm.close_sentence", "confirm.close_buttons"))
+OPTIONAL_ITEMS = tuple(f"words.{w}" for w in WINDOW_WORDS) + (
+    "keys.keytips",
+    "confirm.close",
+    "confirm.close_sentence",
+    "confirm.close_buttons",
+)
 ALL_ITEMS = ITEMS + OPTIONAL_ITEMS
 # The items that state a choice in every profile; the others may be `inherit`.
-EXPLICIT = ("keys.enter", "keys.enter_last", "keys.display", "keys.function", "keys.shortcuts")
+EXPLICIT = (
+    "keys.enter",
+    "keys.enter_last",
+    "keys.display",
+    "keys.function",
+    "keys.shortcuts",
+)
 
 VOICE_TERMS = "voice.terms"
 TOKENS_MOTION = "tokens.json"
@@ -75,9 +138,15 @@ DEFAULTS = {
     "words.clear": ("クリア", "references/real-screens.md, Business package: entry"),
     "words.cancel": ("キャンセル", "references/interaction.md, Editing"),
     "required_mark": ("text", "references/real-screens.md, Form, sign-up and sign-in"),
-    "confirm.register": ("never", "references/interaction.md, Destructive and bulk actions"),
+    "confirm.register": (
+        "never",
+        "references/interaction.md, Destructive and bulk actions",
+    ),
     "confirm.sentence": ("none", "references/ui-copy.md, Button labels"),
-    "confirm.buttons": ([OPERATION, "キャンセル"], "references/ui-copy.md, Button labels"),
+    "confirm.buttons": (
+        [OPERATION, "キャンセル"],
+        "references/ui-copy.md, Button labels",
+    ),
     "messages.error": ("field", "references/interaction.md, Feedback"),
     "messages.result": ("toast", "references/interaction.md, Feedback"),
     "messages.duration_ms": (5000, "references/interaction.md, Feedback"),
@@ -88,13 +157,25 @@ DEFAULTS = {
 }
 
 PROFILE_KEYS = {
-    "id": str, "version": int, "name": str, "summary": str, "keys": dict, "words": dict,
-    "required_mark": str, "confirm": dict, "messages": dict, "waiting": dict, "products": dict,
-    "evidence": list, "from": dict,
+    "id": str,
+    "version": int,
+    "name": str,
+    "summary": str,
+    "keys": dict,
+    "words": dict,
+    "required_mark": str,
+    "confirm": dict,
+    "messages": dict,
+    "waiting": dict,
+    "products": dict,
+    "evidence": list,
+    "from": dict,
 }
 
-CONVENTIONS_INTRO = ("Written by `scripts/patterns/resolve.py` from `meta.profile` and `meta.profile_product` of "
-                     "`tokens.json` (`references/profiles.md`). Change those and run it again; an edit here is overwritten.")
+CONVENTIONS_INTRO = (
+    "Written by `scripts/patterns/resolve.py` from `meta.profile` and `meta.profile_product` of "
+    "`tokens.json` (`references/profiles.md`). Change those and run it again; an edit here is overwritten."
+)
 CONVENTIONS_NONE = "none"
 KEY_CELL = re.compile(r"^(?P<keys>\S+) (?P<label>.+) \((?P<action>[a-z-]+)\)$")
 
@@ -162,29 +243,51 @@ def resolve(profile, product=None):
     rows = []
     for item in ITEMS:
         if item in (override.get("set") or {}):
-            value, source, refs = override["set"][item], f"{profile['id']}, product {product}", (override.get("from") or {}).get(item)
+            value, source, refs = (
+                override["set"][item],
+                f"{profile['id']}, product {product}",
+                (override.get("from") or {}).get(item),
+            )
         else:
-            value, source, refs = get(profile, item), profile["id"], (profile.get("from") or {}).get(item)
+            value, source, refs = (
+                get(profile, item),
+                profile["id"],
+                (profile.get("from") or {}).get(item),
+            )
         if value is None or value == INHERIT:
             value, where = DEFAULTS[item]
             source = f"{INHERIT}: {where}"
         elif refs:
             source += f" [{', '.join(refs)}]"
-        rows.append({"item": item, "value": value, "text": cell(item, value), "from": source})
+        rows.append(
+            {"item": item, "value": value, "text": cell(item, value), "from": source}
+        )
     for item in OPTIONAL_ITEMS:
         if item in (override.get("set") or {}):
-            value, source, refs = override["set"][item], f"{profile['id']}, product {product}", (override.get("from") or {}).get(item)
+            value, source, refs = (
+                override["set"][item],
+                f"{profile['id']}, product {product}",
+                (override.get("from") or {}).get(item),
+            )
         else:
-            value, source, refs = get(profile, item), profile["id"], (profile.get("from") or {}).get(item)
+            value, source, refs = (
+                get(profile, item),
+                profile["id"],
+                (profile.get("from") or {}).get(item),
+            )
         if value is None or value == INHERIT:
             continue
         if refs:
             source += f" [{', '.join(refs)}]"
-        rows.append({"item": item, "value": value, "text": cell(item, value), "from": source})
+        rows.append(
+            {"item": item, "value": value, "text": cell(item, value), "from": source}
+        )
     return rows
 
 
-DESKTOP_SOURCE = "desktop: references/desktop.md, When the surface is desktop (this skill's choice)"
+DESKTOP_SOURCE = (
+    "desktop: references/desktop.md, When the surface is desktop (this skill's choice)"
+)
 STATUS_BAR = "status-bar"
 
 
@@ -208,8 +311,15 @@ def desktop_rows(rows, help_listed):
 
 def defaults():
     """The conventions of a build with no profile."""
-    return [{"item": item, "value": DEFAULTS[item][0], "text": cell(item, DEFAULTS[item][0]),
-             "from": f"{INHERIT}: {DEFAULTS[item][1]}"} for item in ITEMS]
+    return [
+        {
+            "item": item,
+            "value": DEFAULTS[item][0],
+            "text": cell(item, DEFAULTS[item][0]),
+            "from": f"{INHERIT}: {DEFAULTS[item][1]}",
+        }
+        for item in ITEMS
+    ]
 
 
 def read_tokens(tokens_path):
@@ -229,9 +339,13 @@ def for_tokens(tokens_path, directory=PROFILE_DIR):
         return None, None, None
     profiles = load_profiles(directory)
     if pid not in profiles:
-        raise ProfileError(f"meta.profile `{pid}` has no file under profiles/; run validate_tokens.py")
+        raise ProfileError(
+            f"meta.profile `{pid}` has no file under profiles/; run validate_tokens.py"
+        )
     if product and product not in (profiles[pid].get("products") or {}):
-        raise ProfileError(f"meta.profile_product `{product}` is not a product of `{pid}`; run validate_tokens.py")
+        raise ProfileError(
+            f"meta.profile_product `{product}` is not a product of `{pid}`; run validate_tokens.py"
+        )
     return pid, product, resolve(profiles[pid], product)
 
 
@@ -240,7 +354,12 @@ def table(pid, product, rows):
     lines = ["## Conventions", "", CONVENTIONS_INTRO, ""]
     if rows is None:
         return lines + [CONVENTIONS_NONE, ""]
-    lines += [f"Profile: {pid}; product: {product or 'none'}", "", "| Item | Value | From |", "|---|---|---|"]
+    lines += [
+        f"Profile: {pid}; product: {product or 'none'}",
+        "",
+        "| Item | Value | From |",
+        "|---|---|---|",
+    ]
     lines += [f"| {r['item']} | {r['text']} | {r['from']} |" for r in rows]
     return lines + [""]
 

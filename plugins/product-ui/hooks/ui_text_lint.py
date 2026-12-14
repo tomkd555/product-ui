@@ -17,6 +17,8 @@ Never blocks permanently: a per-file counter caps consecutive blocks at 3 and
 resets when a write of that file passes.
 All failures exit 0 (fail-open); a broken check must not stop file writes.
 """
+
+import contextlib
 import hashlib
 import json
 import os
@@ -28,7 +30,13 @@ from pathlib import Path
 
 MAX_BLOCKS_PER_FILE = 3
 MAX_REPORTED = 20
-CHECKER = Path(__file__).resolve().parent.parent / "skills" / "product-ui" / "scripts" / "check_shippable_text.py"
+CHECKER = (
+    Path(__file__).resolve().parent.parent
+    / "skills"
+    / "product-ui"
+    / "scripts"
+    / "check_shippable_text.py"
+)
 CHECKS = "ST7,ST8,ST10"
 EXTS = {".html", ".htm", ".css", ".scss", ".jsx", ".tsx", ".vue", ".svelte", ".astro"}
 # Third-party, generated and fixture files, and this plugin's own directory, are skipped.
@@ -48,7 +56,9 @@ def main():
 
     out = subprocess.run(
         [sys.executable, str(CHECKER), path, "--checks", CHECKS, "--json"],
-        capture_output=True, timeout=60, env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        capture_output=True,
+        timeout=60,
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
     ).stdout.decode("utf-8", "replace")
     if not out.strip():
         return 0
@@ -60,10 +70,8 @@ def main():
     key = hashlib.sha1(path.lower().encode("utf-8")).hexdigest()[:16]
     counter = Path(tempfile.gettempdir()) / f"claude-uilint-{sid}-{key}"
     if not errors:
-        try:
+        with contextlib.suppress(OSError):
             counter.unlink()
-        except OSError:
-            pass
     if not errors and not warnings:
         return 0
 
@@ -74,10 +82,8 @@ def main():
             count = 0
         if count >= MAX_BLOCKS_PER_FILE:
             return 0
-        try:
+        with contextlib.suppress(OSError):
             counter.write_text(str(count + 1))
-        except OSError:
-            pass
 
     lines = [f"[ui-text-lint] {path}"]
     if errors:
@@ -87,7 +93,9 @@ def main():
             "raise the size or delete the run, then write again."
         )
         for f in errors[:MAX_REPORTED]:
-            lines.append(f'L{f.get("line")} [{f.get("id")}] {f.get("message")} | "{f.get("text")}" -> {f.get("fix")}')
+            lines.append(
+                f'L{f.get("line")} [{f.get("id")}] {f.get("message")} | "{f.get("text")}" -> {f.get("fix")}'
+            )
         if len(errors) > MAX_REPORTED:
             lines.append(f"... and {len(errors) - MAX_REPORTED} more.")
     if warnings:
@@ -96,7 +104,7 @@ def main():
             "reaches is Latin-only and at most 24 characters. Fix the ones that hold, keep the rest with a stated reason."
         )
         for f in warnings[:MAX_REPORTED]:
-            lines.append(f'L{f.get("line")} [{f.get("id")}] {f.get("message")}')
+            lines.append(f"L{f.get('line')} [{f.get('id')}] {f.get('message')}")
         if len(warnings) > MAX_REPORTED:
             lines.append(f"... and {len(warnings) - MAX_REPORTED} more.")
 

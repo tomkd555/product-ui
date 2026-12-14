@@ -162,6 +162,7 @@ first capture that showed it. `rgb`, `rgba`, `hsl`, `hsla`, hex, `oklch`, `oklab
 declared in oklch() — and every other notation is listed under `out_of_scope_notes`
 and skipped. Exit 0 once the file is written, 2 on unusable input.
 """
+
 import argparse
 import json
 import math
@@ -196,60 +197,122 @@ LARGE_PX = 24.0
 LARGE_BOLD_PX = 18.66
 TOKEN_TOLERANCE = 2 / 255
 EXEMPT_INPUT_TYPES = ("hidden", "submit", "button", "reset", "image")
-HIT_FLOOR = 16            # R5: a control under this size whose neighbour is within reach is a WARNING
-SEARCH_NAMES = ("q", "query", "keyword", "keywords", "kw", "search", "s", "k")   # R6: a search field needs no label
+HIT_FLOOR = (
+    16  # R5: a control under this size whose neighbour is within reach is a WARNING
+)
+SEARCH_NAMES = (
+    "q",
+    "query",
+    "keyword",
+    "keywords",
+    "kw",
+    "search",
+    "s",
+    "k",
+)  # R6: a search field needs no label
 SEVERITY_ORDER = {"CRITICAL": 3, "WARNING": 2, "NOTE": 1}
-NEST_INSET = 4            # R12: a counted box sits at least this far inside its parent box on every side
-NEST_MIN_PX = 64          # R12, R18: a box counts from this size up
-NEST_WARN_DEPTH = 3       # R12: counted boxes this many deep are a WARNING, two deep a NOTE
-NEST_EXEMPT_TAGS = ("pre", "code", "blockquote", "figure", "picture", "video", "iframe")   # R12: content surfaces
-PHONE_MAX = 768           # R3, R35: under this width the viewport meta decides what a phone lays out
-SPACING_MIN_GAP = 4       # R13: a smaller gap is two items that touch
+NEST_INSET = (
+    4  # R12: a counted box sits at least this far inside its parent box on every side
+)
+NEST_MIN_PX = 64  # R12, R18: a box counts from this size up
+NEST_WARN_DEPTH = 3  # R12: counted boxes this many deep are a WARNING, two deep a NOTE
+NEST_EXEMPT_TAGS = (
+    "pre",
+    "code",
+    "blockquote",
+    "figure",
+    "picture",
+    "video",
+    "iframe",
+)  # R12: content surfaces
+PHONE_MAX = (
+    768  # R3, R35: under this width the viewport meta decides what a phone lays out
+)
+SPACING_MIN_GAP = 4  # R13: a smaller gap is two items that touch
 SPACING_MIN_STEPS = 3
 SPACING_MIN_GAPS = 6
-EMPHASIS_MIN_LEVELS = 3   # R14
+EMPHASIS_MIN_LEVELS = 3  # R14
 EMPHASIS_MIN_TEXTS = 8
-TILE_MIN = 3              # R15
+TILE_MIN = 3  # R15
 TILE_TOLERANCE = 2
 TILE_TOP_FRACTION = 0.4
-JOB_CLASS = re.compile(r"^\s*-\s*(?i:Job class):\s*(monitor|enter|lookup|decide|record)\b", re.M)
-BLUR_BOX_MIN = 1          # R17: a box within this many px of the viewport size covers the viewport
-RADIUS_MIN_BOXES = 5      # R18
-RADIUS_MIN_PX = 16.0      # R18: a shared radius under this is a design system's small radius
-TRACKING_KEY = re.compile(r"^(utm_|gclid|fbclid|ref$|ref_|_gl$|link$|lid$|l-id$|snr$|channel$|scid$|icid$|spm$)", re.I)   # R23
-FIGURE = re.compile(r"^[^\w]{0,3}[¥$€£]?\s*[\d０-９][\d０-９.,:／/]*\s*[%％A-Za-z一-龥ぁ-んァ-ン]{0,4}$")   # R15: a figure
-TILE_MAX_H, TILE_MAX_TEXTS = 160, 6   # R15
-KANA = re.compile(r"[぀-ヿ]")   # R19
-JA_BARE_SHARE = 0.5       # R19: half of the kana text or more names no Japanese family
-JA_NO_LANG_MIN = 20       # R19: kana text elements a page needs before a missing `ja` lang is a WARNING
+JOB_CLASS = re.compile(
+    r"^\s*-\s*(?i:Job class):\s*(monitor|enter|lookup|decide|record)\b", re.M
+)
+BLUR_BOX_MIN = (
+    1  # R17: a box within this many px of the viewport size covers the viewport
+)
+RADIUS_MIN_BOXES = 5  # R18
+RADIUS_MIN_PX = (
+    16.0  # R18: a shared radius under this is a design system's small radius
+)
+TRACKING_KEY = re.compile(
+    r"^(utm_|gclid|fbclid|ref$|ref_|_gl$|link$|lid$|l-id$|snr$|channel$|scid$|icid$|spm$)",
+    re.I,
+)  # R23
+FIGURE = re.compile(
+    r"^[^\w]{0,3}[¥$€£]?\s*[\d０-９][\d０-９.,:／/]*\s*[%％A-Za-z一-龥ぁ-んァ-ン]{0,4}$"
+)  # R15: a figure
+TILE_MAX_H, TILE_MAX_TEXTS = 160, 6  # R15
+KANA = re.compile(r"[぀-ヿ]")  # R19
+JA_BARE_SHARE = 0.5  # R19: half of the kana text or more names no Japanese family
+JA_NO_LANG_MIN = (
+    20  # R19: kana text elements a page needs before a missing `ja` lang is a WARNING
+)
 TRANSPARENT_ALPHA = 0.02  # R1: a text colour at or under this alpha draws nothing
-CONTRAST_CRITICAL = 2.0   # R1
-CONTRAST_RUNNING = 2.5    # R1: running text under this is a WARNING
-RUNNING_CHARS = 40        # R1: letters and digits in one element that make it running text
-GROUND_MIN_RATIO = 1.1    # R1: a pair this close is text over a ground the dump could not see
-LIGHT_GROUND_LUM = 0.7    # R1: light text on a ground this light is the same case
-HEADING_SKIP = 3          # R8: a heading this many levels below the last one skips two levels
+CONTRAST_CRITICAL = 2.0  # R1
+CONTRAST_RUNNING = 2.5  # R1: running text under this is a WARNING
+RUNNING_CHARS = 40  # R1: letters and digits in one element that make it running text
+GROUND_MIN_RATIO = (
+    1.1  # R1: a pair this close is text over a ground the dump could not see
+)
+LIGHT_GROUND_LUM = 0.7  # R1: light text on a ground this light is the same case
+HEADING_SKIP = 3  # R8: a heading this many levels below the last one skips two levels
 # R19: lower-case substrings, shared with validate_tokens.py (T22)
-JA_FAMILIES = tuple(json.loads((Path(__file__).resolve().parents[2] / "assets" / "ja_families.json")
-                               .read_text(encoding="utf-8"))["families"])
-READING_TAGS = ("p", "li", "dd", "blockquote")   # R21
+JA_FAMILIES = tuple(
+    json.loads(
+        (Path(__file__).resolve().parents[2] / "assets" / "ja_families.json").read_text(
+            encoding="utf-8"
+        )
+    )["families"]
+)
+READING_TAGS = ("p", "li", "dd", "blockquote")  # R21
 READING_PX = (16.0, 18.0)
-READING_LEADING = 1.4     # R21: real screens set reading text at 1.4 and up; 1.5 is the build default
-READING_MIN_CHARS = 50    # R21: characters in the element's subtree
-LINE_TAGS = READING_TAGS + ("td",)   # R22
+READING_LEADING = (
+    1.4  # R21: real screens set reading text at 1.4 and up; 1.5 is the build default
+)
+READING_MIN_CHARS = 50  # R21: characters in the element's subtree
+LINE_TAGS = READING_TAGS + ("td",)  # R22
 LINE_MIN_PX = 14.0
-CJK_LINE_MAX = 60         # R22: full-width characters per line
+CJK_LINE_MAX = 60  # R22: full-width characters per line
 LATIN_LINE_MAX = 120
-BRAND_AREA = re.compile(r"^\s*-\s*(?i:Brand area):\s*(.*)$", re.M)   # R24
-GENERIC_FAMILIES = {"serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-sans-serif",
-                    "ui-serif", "ui-monospace", "ui-rounded", "math", "emoji", "fangsong"}
-LABEL = "{L}"   # stands for the width or theme label until the findings are written out
+BRAND_AREA = re.compile(r"^\s*-\s*(?i:Brand area):\s*(.*)$", re.M)  # R24
+GENERIC_FAMILIES = {
+    "serif",
+    "sans-serif",
+    "monospace",
+    "cursive",
+    "fantasy",
+    "system-ui",
+    "ui-sans-serif",
+    "ui-serif",
+    "ui-monospace",
+    "ui-rounded",
+    "math",
+    "emoji",
+    "fangsong",
+}
+LABEL = "{L}"  # stands for the width or theme label until the findings are written out
 
-NAMED = {"white": (1.0, 1.0, 1.0, 1.0), "black": (0.0, 0.0, 0.0, 1.0),
-         "transparent": (0.0, 0.0, 0.0, 0.0)}
+NAMED = {
+    "white": (1.0, 1.0, 1.0, 1.0),
+    "black": (0.0, 0.0, 0.0, 1.0),
+    "transparent": (0.0, 0.0, 0.0, 0.0),
+}
 
 
 # ---- colour parsing: every string -> (r, g, b, a) in gamma sRGB 0..1 ----
+
 
 def _num(token, scale=1.0, pct_scale=None):
     token = token.strip()
@@ -275,10 +338,12 @@ def _oklab_to_linear(L, a, b):
     l_ = L + 0.3963377774 * a + 0.2158037573 * b
     m_ = L - 0.1055613458 * a - 0.0638541728 * b
     s_ = L - 0.0894841775 * a - 1.2914855480 * b
-    l, m, s = l_ ** 3, m_ ** 3, s_ ** 3
-    return (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-            -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-            -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)
+    l, m, s = l_**3, m_**3, s_**3
+    return (
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+    )
 
 
 def _lab_to_linear(L, a, b):
@@ -286,13 +351,15 @@ def _lab_to_linear(L, a, b):
     eps, kappa = 216 / 24389, 24389 / 27
     fy = (L + 16) / 116
     fx, fz = a / 500 + fy, fy - b / 200
-    x = fx ** 3 if fx ** 3 > eps else (116 * fx - 16) / kappa
-    y = fy ** 3 if L > kappa * eps else L / kappa
-    z = fz ** 3 if fz ** 3 > eps else (116 * fz - 16) / kappa
+    x = fx**3 if fx**3 > eps else (116 * fx - 16) / kappa
+    y = fy**3 if L > kappa * eps else L / kappa
+    z = fz**3 if fz**3 > eps else (116 * fz - 16) / kappa
     X, Y, Z = x * 0.3457 / 0.3585, y, z * (1 - 0.3457 - 0.3585) / 0.3585
-    return (3.1341359569958707 * X - 1.6173863321612538 * Y - 0.4906619460083532 * Z,
-            -0.978795502912089 * X + 1.916254567259524 * Y + 0.03344273116131949 * Z,
-            0.07195537988411677 * X - 0.2289768264158322 * Y + 1.405386058324125 * Z)
+    return (
+        3.1341359569958707 * X - 1.6173863321612538 * Y - 0.4906619460083532 * Z,
+        -0.978795502912089 * X + 1.916254567259524 * Y + 0.03344273116131949 * Z,
+        0.07195537988411677 * X - 0.2289768264158322 * Y + 1.405386058324125 * Z,
+    )
 
 
 def _gamma(c):
@@ -321,6 +388,7 @@ def _hsl_to_rgb(h, s, l):
         if t < 2 / 3:
             return p + (q - p) * (2 / 3 - t) * 6
         return p
+
     q = l * (1 + s) if l < 0.5 else l + s - l * s
     p = 2 * l - q
     return hue(p, q, h + 1 / 3), hue(p, q, h), hue(p, q, h - 1 / 3)
@@ -339,7 +407,7 @@ def parse_colour(text):
             h = "".join(c * 2 for c in h)
         if len(h) not in (6, 8):
             return None
-        r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+        r, g, b = (int(h[i : i + 2], 16) / 255 for i in (0, 2, 4))
         a = int(h[6:8], 16) / 255 if len(h) == 8 else 1.0
         return (r, g, b, a)
     m = re.match(r"^([a-z]+)\((.*)\)$", s)
@@ -417,6 +485,7 @@ def is_large(font_px, weight):
 
 
 # ---- the dump ----
+
 
 def px(value):
     try:
@@ -553,7 +622,11 @@ def read_plan_job(path, url=None):
                 if _route_matches(pattern, route, tab):
                     want_tab = "tab=" in pattern
                     # A literal route (`/claims/new`) wins over a parameter route (`/claims/:id`) of the same length.
-                    score = 1000 * len(re.sub(r":[A-Za-z_]+", "", pattern)) + len(pattern) + (100000 if want_tab and tab else 0)
+                    score = (
+                        1000 * len(re.sub(r":[A-Za-z_]+", "", pattern))
+                        + len(pattern)
+                        + (100000 if want_tab and tab else 0)
+                    )
                     if score > best_len:
                         best, best_len = block, score
         if best is not None:
@@ -566,8 +639,14 @@ def read_plan_job(path, url=None):
 
 def box_location(b):
     r = b.get("rect") or {}
-    return "%s %dx%d (x=%d, y=%d) at %s" % (selector(b), r.get("w") or 0, r.get("h") or 0,
-                                          r.get("x") or 0, r.get("y") or 0, LABEL)
+    return "%s %dx%d (x=%d, y=%d) at %s" % (
+        selector(b),
+        r.get("w") or 0,
+        r.get("h") or 0,
+        r.get("x") or 0,
+        r.get("y") or 0,
+        LABEL,
+    )
 
 
 def tile_runs(boxes, qualifies=lambda b: bool(b.get("hasDigit"))):
@@ -583,19 +662,34 @@ def tile_runs(boxes, qualifies=lambda b: bool(b.get("hasDigit"))):
         run = []
         for b in group + [None]:
             r = (b or {}).get("rect") or {}
-            fits = bool(b) and qualifies(b) and r.get("w") is not None and r.get("h") is not None
+            fits = (
+                bool(b)
+                and qualifies(b)
+                and r.get("w") is not None
+                and r.get("h") is not None
+            )
             if fits and run:
                 ws = [t["rect"]["w"] for t in run] + [r["w"]]
                 hs = [t["rect"]["h"] for t in run] + [r["h"]]
                 ys = [t["rect"].get("y", 0) for t in run] + [r.get("y", 0)]
-                fits = (max(ws) - min(ws) <= TILE_TOLERANCE and max(hs) - min(hs) <= TILE_TOLERANCE
-                        and max(ys) - min(ys) <= TILE_TOLERANCE)
+                fits = (
+                    max(ws) - min(ws) <= TILE_TOLERANCE
+                    and max(hs) - min(hs) <= TILE_TOLERANCE
+                    and max(ys) - min(ys) <= TILE_TOLERANCE
+                )
             if fits:
                 run.append(b)
                 continue
             if len(run) >= TILE_MIN:
                 runs.append(run)
-            run = [b] if b and qualifies(b) and r.get("w") is not None and r.get("h") is not None else []
+            run = (
+                [b]
+                if b
+                and qualifies(b)
+                and r.get("w") is not None
+                and r.get("h") is not None
+                else []
+            )
     return runs
 
 
@@ -612,14 +706,23 @@ def counted_box(b):
     r = b.get("rect") or {}
     w, h = r.get("w") or 0, r.get("h") or 0
     radius = radius_px(b)
-    return w >= NEST_MIN_PX and h >= NEST_MIN_PX and radius is not None and radius < min(w, h) / 2
+    return (
+        w >= NEST_MIN_PX
+        and h >= NEST_MIN_PX
+        and radius is not None
+        and radius < min(w, h) / 2
+    )
 
 
 def inset_in(b, parent):
     """True when box `b` sits NEST_INSET px or more inside `parent` on all four sides."""
     r, p = b["rect"], parent["rect"]
-    return (r["x"] - p["x"] >= NEST_INSET and r["y"] - p["y"] >= NEST_INSET
-            and p["x"] + p["w"] - (r["x"] + r["w"]) >= NEST_INSET and p["y"] + p["h"] - (r["y"] + r["h"]) >= NEST_INSET)
+    return (
+        r["x"] - p["x"] >= NEST_INSET
+        and r["y"] - p["y"] >= NEST_INSET
+        and p["x"] + p["w"] - (r["x"] + r["w"]) >= NEST_INSET
+        and p["y"] + p["h"] - (r["y"] + r["h"]) >= NEST_INSET
+    )
 
 
 def nest_depths(boxes):
@@ -632,28 +735,44 @@ def nest_depths(boxes):
             depths.append(0)
             continue
         up = b.get("parentBox")
-        parent = boxes[up] if up is not None and up < len(depths) and depths[up] else None
+        parent = (
+            boxes[up] if up is not None and up < len(depths) and depths[up] else None
+        )
         depths.append(depths[up] + 1 if parent and inset_in(b, parent) else 1)
     return depths
 
 
 def on_screen(rect, width):
     """True when the rect meets the page horizontally, [0, width)."""
-    return rect.get("x", 0) + rect.get("w", 0) > 0 and (not width or rect.get("x", 0) < width)
+    return rect.get("x", 0) + rect.get("w", 0) > 0 and (
+        not width or rect.get("x", 0) < width
+    )
 
 
 def text_inside(box, texts):
     """The dump's text entries whose rects lie inside the box's rect."""
     r = box["rect"]
-    return [e for e in texts if e.get("rect") and e["rect"].get("x", 0) >= r["x"] - 1 and e["rect"].get("y", 0) >= r["y"] - 1
-            and e["rect"].get("x", 0) + e["rect"].get("w", 0) <= r["x"] + r["w"] + 1
-            and e["rect"].get("y", 0) + e["rect"].get("h", 0) <= r["y"] + r["h"] + 1]
+    return [
+        e
+        for e in texts
+        if e.get("rect")
+        and e["rect"].get("x", 0) >= r["x"] - 1
+        and e["rect"].get("y", 0) >= r["y"] - 1
+        and e["rect"].get("x", 0) + e["rect"].get("w", 0) <= r["x"] + r["w"] + 1
+        and e["rect"].get("y", 0) + e["rect"].get("h", 0) <= r["y"] + r["h"] + 1
+    ]
 
 
 def is_figure_tile(b, texts, width):
     """R15: a tile on screen, at most 160px tall, with at most 6 text entries and no img, whose largest text is a figure."""
     r = b.get("rect") or {}
-    if not b.get("hasDigit") or b.get("hasImg") or r.get("h") is None or r["h"] > TILE_MAX_H or not on_screen(r, width):
+    if (
+        not b.get("hasDigit")
+        or b.get("hasImg")
+        or r.get("h") is None
+        or r["h"] > TILE_MAX_H
+        or not on_screen(r, width)
+    ):
         return False
     inside = text_inside(b, texts)
     if not inside or len(inside) > TILE_MAX_TEXTS:
@@ -675,23 +794,40 @@ def check_composition(label, dump, texts, job, report, desktop=False):
         nested = [b for b, d in zip(boxes, depths) if d >= 2]
         if nested:
             deep = any(d >= NEST_WARN_DEPTH for d in depths)
-            report.add(("R12",), "WARNING" if deep else "NOTE",
-                       "; ".join(box_location(b) for b in nested[:MAX_LOCATIONS]),
-                       "an enclosure inside an enclosure: %d box%s drawn inside another counted box, up to %d deep; flatten to spacing, type and dividers"
-                       % (len(nested), "" if len(nested) == 1 else "es", max(depths)),
-                       "Remove the border, fill or shadow of the inner box; group with spacing, type size and dividers.", label)
+            report.add(
+                ("R12",),
+                "WARNING" if deep else "NOTE",
+                "; ".join(box_location(b) for b in nested[:MAX_LOCATIONS]),
+                "an enclosure inside an enclosure: %d box%s drawn inside another counted box, up to %d deep; flatten to spacing, type and dividers"
+                % (len(nested), "" if len(nested) == 1 else "es", max(depths)),
+                "Remove the border, fill or shadow of the inner box; group with spacing, type size and dividers.",
+                label,
+            )
 
     # R13 spacing steps
     if gaps is not None:
-        values = [n for g in gaps for n in (g.get("values") or []) if n >= SPACING_MIN_GAP]
+        values = [
+            n for g in gaps for n in (g.get("values") or []) if n >= SPACING_MIN_GAP
+        ]
         steps = sorted(set(values))
         if len(values) >= SPACING_MIN_GAPS and len(steps) < SPACING_MIN_STEPS:
-            report.add(("R13",), "WARNING", "gaps at " + LABEL,
-                       "%d distinct spacing step%s among %d gaps at %s: %s px; a scale needs at least %d"
-                       % (len(steps), plural(len(steps)), len(values), LABEL,
-                          ", ".join("%g" % n for n in steps), SPACING_MIN_STEPS),
-                       "Use a spacing scale of at least %d steps, so related items sit close and separate groups sit apart."
-                       % SPACING_MIN_STEPS, label)
+            report.add(
+                ("R13",),
+                "WARNING",
+                "gaps at " + LABEL,
+                "%d distinct spacing step%s among %d gaps at %s: %s px; a scale needs at least %d"
+                % (
+                    len(steps),
+                    plural(len(steps)),
+                    len(values),
+                    LABEL,
+                    ", ".join("%g" % n for n in steps),
+                    SPACING_MIN_STEPS,
+                ),
+                "Use a spacing scale of at least %d steps, so related items sit close and separate groups sit apart."
+                % SPACING_MIN_STEPS,
+                label,
+            )
 
     # R14 emphasis levels
     # A <body> scope can be shorter than its content (positioned or fixed children), so it counts every rendered entry.
@@ -706,18 +842,42 @@ def check_composition(label, dump, texts, job, report, desktop=False):
             continue
         if whole_body and not rendered(el, dump):
             continue
-        if scope and not whole_body and not (r.get("x", 0) >= scope.get("x", 0) - 1 and r.get("y", 0) >= scope.get("y", 0) - 1
-                          and r.get("x", 0) + r.get("w", 0) <= scope.get("x", 0) + scope.get("w", 0) + 1
-                          and r.get("y", 0) + r.get("h", 0) <= scope.get("y", 0) + scope.get("h", 0) + 1):
+        if (
+            scope
+            and not whole_body
+            and not (
+                r.get("x", 0) >= scope.get("x", 0) - 1
+                and r.get("y", 0) >= scope.get("y", 0) - 1
+                and r.get("x", 0) + r.get("w", 0)
+                <= scope.get("x", 0) + scope.get("w", 0) + 1
+                and r.get("y", 0) + r.get("h", 0)
+                <= scope.get("y", 0) + scope.get("h", 0) + 1
+            )
+        ):
             continue
         counted += 1
         pairs.add((size, weight_of(el.get("fontWeight"))))
-    if not desktop and counted >= EMPHASIS_MIN_TEXTS and len(pairs) < EMPHASIS_MIN_LEVELS:
-        report.add(("R14",), "WARNING", "text at " + LABEL,
-                   "%d emphasis level%s among %d text entries at %s: %s; a hierarchy needs at least %d"
-                   % (len(pairs), plural(len(pairs)), counted, LABEL,
-                      ", ".join("%gpx/%d" % p for p in sorted(pairs)), EMPHASIS_MIN_LEVELS),
-                   "Separate the levels by size and weight: one dominant figure or heading, a body level, a quiet level.", label)
+    if (
+        not desktop
+        and counted >= EMPHASIS_MIN_TEXTS
+        and len(pairs) < EMPHASIS_MIN_LEVELS
+    ):
+        report.add(
+            ("R14",),
+            "WARNING",
+            "text at " + LABEL,
+            "%d emphasis level%s among %d text entries at %s: %s; a hierarchy needs at least %d"
+            % (
+                len(pairs),
+                plural(len(pairs)),
+                counted,
+                LABEL,
+                ", ".join("%gpx/%d" % p for p in sorted(pairs)),
+                EMPHASIS_MIN_LEVELS,
+            ),
+            "Separate the levels by size and weight: one dominant figure or heading, a body level, a quiet level.",
+            label,
+        )
 
     # R15 a row of equal tiles
     height = (dump.get("viewport") or {}).get("height")
@@ -727,15 +887,30 @@ def check_composition(label, dump, texts, job, report, desktop=False):
             first = run[0]["rect"]
             if first.get("y", 0) >= TILE_TOP_FRACTION * height:
                 continue
-            message = ("%d equal tiles of %dx%d at y=%d; a tile row needs a dominant tile and a monitoring job"
-                       % (len(run), first["w"], first["h"], first["y"]))
+            message = (
+                "%d equal tiles of %dx%d at y=%d; a tile row needs a dominant tile and a monitoring job"
+                % (len(run), first["w"], first["h"], first["y"])
+            )
             severity = "WARNING"
             if job is None:
-                severity, message = "NOTE", message + " (no plan: pass --plan ui-brief.md to settle)"
+                severity, message = (
+                    "NOTE",
+                    message + " (no plan: pass --plan ui-brief.md to settle)",
+                )
             elif job == "":
-                severity, message = "NOTE", message + " (the plan has no `- Job class:` line: add one to settle)"
-            report.add(("R15", len(run), first["w"], first["h"]), severity, box_location(run[0]),
-                       message, "Give one tile the dominant size and the figure the reader acts on, or drop the tiles.", label)
+                severity, message = (
+                    "NOTE",
+                    message
+                    + " (the plan has no `- Job class:` line: add one to settle)",
+                )
+            report.add(
+                ("R15", len(run), first["w"], first["h"]),
+                severity,
+                box_location(run[0]),
+                message,
+                "Give one tile the dominant size and the figure the reader acts on, or drop the tiles.",
+                label,
+            )
 
 
 def is_gradient(value):
@@ -754,10 +929,17 @@ def is_media_tile(b, boxes, width):
     r = b.get("rect") or {}
     if not b.get("mediaAboveHeading") or r.get("w") is None or not on_screen(r, width):
         return False
-    return not any(o is not b and o.get("rect") and o["rect"]["w"] >= NEST_MIN_PX and o["rect"]["h"] >= NEST_MIN_PX
-                   and o["rect"]["x"] >= r["x"] - 1 and o["rect"]["y"] >= r["y"] - 1
-                   and o["rect"]["x"] + o["rect"]["w"] <= r["x"] + r["w"] + 1
-                   and o["rect"]["y"] + o["rect"]["h"] <= r["y"] + r["h"] + 1 for o in boxes)
+    return not any(
+        o is not b
+        and o.get("rect")
+        and o["rect"]["w"] >= NEST_MIN_PX
+        and o["rect"]["h"] >= NEST_MIN_PX
+        and o["rect"]["x"] >= r["x"] - 1
+        and o["rect"]["y"] >= r["y"] - 1
+        and o["rect"]["x"] + o["rect"]["w"] <= r["x"] + r["w"] + 1
+        and o["rect"]["y"] + o["rect"]["h"] <= r["y"] + r["h"] + 1
+        for o in boxes
+    )
 
 
 def check_tells(label, dump, texts, report):
@@ -765,13 +947,23 @@ def check_tells(label, dump, texts, report):
     boxes = dump.get("boxes")
 
     # R16 gradient text
-    clipped = [e for e in texts if is_gradient(e.get("backgroundImage"))
-               and "text" in (e.get("backgroundClip"), e.get("webkitBackgroundClip"))]
+    clipped = [
+        e
+        for e in texts
+        if is_gradient(e.get("backgroundImage"))
+        and "text" in (e.get("backgroundClip"), e.get("webkitBackgroundClip"))
+    ]
     if clipped:
         n = len(clipped)
-        report.add(("R16",), "WARNING", "; ".join(location(e) for e in clipped[:MAX_LOCATIONS]),
-                   "gradient text: %d element%s clip a gradient to the glyphs at %s" % (n, plural(n), LABEL),
-                   "Set the text in one solid token colour; emphasise with weight or size.", label)
+        report.add(
+            ("R16",),
+            "WARNING",
+            "; ".join(location(e) for e in clipped[:MAX_LOCATIONS]),
+            "gradient text: %d element%s clip a gradient to the glyphs at %s"
+            % (n, plural(n), LABEL),
+            "Set the text in one solid token colour; emphasise with weight or size.",
+            label,
+        )
 
     if boxes is None:
         return
@@ -779,32 +971,72 @@ def check_tells(label, dump, texts, report):
     # R17 glass
     viewport = dump.get("viewport") or {}
     vw, vh = viewport.get("width") or 0, viewport.get("height") or 0
-    glass = [b for b in boxes if (b.get("backdropFilter") or "none") != "none"
-             and not ((b.get("rect") or {}).get("w", 0) >= vw - BLUR_BOX_MIN and (b.get("rect") or {}).get("h", 0) >= vh - BLUR_BOX_MIN)]
+    glass = [
+        b
+        for b in boxes
+        if (b.get("backdropFilter") or "none") != "none"
+        and not (
+            (b.get("rect") or {}).get("w", 0) >= vw - BLUR_BOX_MIN
+            and (b.get("rect") or {}).get("h", 0) >= vh - BLUR_BOX_MIN
+        )
+    ]
     if glass:
         n = len(glass)
-        report.add(("R17",), "WARNING", "; ".join(box_location(b) for b in glass[:MAX_LOCATIONS]),
-                   "backdrop blur on %d box%s that do%s not cover the viewport at %s"
-                   % (n, "" if n == 1 else "es", "es" if n == 1 else "", LABEL),
-                   "Give the box a solid token fill and a border; keep blur for a full-viewport overlay.", label)
+        report.add(
+            ("R17",),
+            "WARNING",
+            "; ".join(box_location(b) for b in glass[:MAX_LOCATIONS]),
+            "backdrop blur on %d box%s that do%s not cover the viewport at %s"
+            % (n, "" if n == 1 else "es", "es" if n == 1 else "", LABEL),
+            "Give the box a solid token fill and a border; keep blur for a full-viewport overlay.",
+            label,
+        )
 
     # R18 one radius on every container: boxes on screen that hold text, 64x64 or more, with a px radius under half their shorter side
-    radii = [r for r in (radius_of(b) for b in boxes if counted_box(b) and on_screen(b["rect"], vw) and b.get("hasText", True)) if r]
-    if len(set(radii)) == 1 and len(radii) >= RADIUS_MIN_BOXES and min(px(t) or 0.0 for t in radii[0].split()) >= RADIUS_MIN_PX:
-        report.add(("R18",), "WARNING", "boxes at " + LABEL,
-                   "%d containers share the radius %s and no container has another; containers of different roles need radii of their own"
-                   % (len(radii), radii[0]),
-                   "Give containers of different roles their own radius from the radius tokens.", label)
+    radii = [
+        r
+        for r in (
+            radius_of(b)
+            for b in boxes
+            if counted_box(b) and on_screen(b["rect"], vw) and b.get("hasText", True)
+        )
+        if r
+    ]
+    if (
+        len(set(radii)) == 1
+        and len(radii) >= RADIUS_MIN_BOXES
+        and min(px(t) or 0.0 for t in radii[0].split()) >= RADIUS_MIN_PX
+    ):
+        report.add(
+            ("R18",),
+            "WARNING",
+            "boxes at " + LABEL,
+            "%d containers share the radius %s and no container has another; containers of different roles need radii of their own"
+            % (len(radii), radii[0]),
+            "Give containers of different roles their own radius from the radius tokens.",
+            label,
+        )
 
     # R20 a row of tiles, each with an icon or image above its heading: WARNING when every tile carries a painted icon tile
     icon_tiles = [t for t in dump.get("iconTiles") or [] if icon_tile_ok(t)]
     for run in tile_runs(boxes, lambda b: is_media_tile(b, boxes, vw)):
         first = run[0]["rect"]
-        painted = [t for t in icon_tiles if first["y"] - TILE_TOLERANCE <= t.get("hTop", -1) <= first["y"] + first["h"]]
-        report.add(("R20", len(run), first["w"], first["h"]), "WARNING" if len(painted) >= len(run) else "NOTE", box_location(run[0]),
-                   "%d equal tiles of %dx%d, each with an icon or image above a heading at %s; a feature-card row"
-                   % (len(run), first["w"], first["h"], LABEL),
-                   "Replace the row by one dominant item, or list the features as text with differing weight.", label)
+        painted = [
+            t
+            for t in icon_tiles
+            if first["y"] - TILE_TOLERANCE
+            <= t.get("hTop", -1)
+            <= first["y"] + first["h"]
+        ]
+        report.add(
+            ("R20", len(run), first["w"], first["h"]),
+            "WARNING" if len(painted) >= len(run) else "NOTE",
+            box_location(run[0]),
+            "%d equal tiles of %dx%d, each with an icon or image above a heading at %s; a feature-card row"
+            % (len(run), first["w"], first["h"], LABEL),
+            "Replace the row by one dominant item, or list the features as text with differing weight.",
+            label,
+        )
 
 
 def check_japanese_face(label, dump, texts, report):
@@ -835,11 +1067,26 @@ def check_japanese_face(label, dump, texts, report):
     else:
         return
     n = len(bare)
-    report.add(("R19",), severity, "; ".join(location(e) for e in bare[:MAX_LOCATIONS]),
-               "%d of %d kana text element%s at %s name%s no Japanese font family before the generic family (%s)%s"
-               % (n, len(kana), plural(len(kana)), LABEL, "s" if len(kana) == 1 else "", bare[0]["fontFamily"][:80],
-                  "" if lang.startswith("ja") else "; page lang is %r, so the browser may pick Chinese glyph forms" % lang),
-               "Name a Japanese family (for example Noto Sans JP) in the font stack before the generic family, and set lang=\"ja\".", label)
+    report.add(
+        ("R19",),
+        severity,
+        "; ".join(location(e) for e in bare[:MAX_LOCATIONS]),
+        "%d of %d kana text element%s at %s name%s no Japanese font family before the generic family (%s)%s"
+        % (
+            n,
+            len(kana),
+            plural(len(kana)),
+            LABEL,
+            "s" if len(kana) == 1 else "",
+            bare[0]["fontFamily"][:80],
+            ""
+            if lang.startswith("ja")
+            else "; page lang is %r, so the browser may pick Chinese glyph forms"
+            % lang,
+        ),
+        'Name a Japanese family (for example Noto Sans JP) in the font stack before the generic family, and set lang="ja".',
+        label,
+    )
 
 
 def multiline_text(el, scope):
@@ -849,11 +1096,19 @@ def multiline_text(el, scope):
     r = el.get("rect") or {}
     pad = el.get("pad") or {}
     size, lh = px(el.get("fontSize")), px(el.get("lineHeight"))
-    if not size or not lh or not (el.get("text") or "").strip() or text_height(el) < 2 * lh - 1:
+    if (
+        not size
+        or not lh
+        or not (el.get("text") or "").strip()
+        or text_height(el) < 2 * lh - 1
+    ):
         return None
-    if scope and not (r.get("x", 0) >= scope.get("x", 0) - 1 and r.get("y", 0) >= scope.get("y", 0) - 1
-                      and r.get("x", 0) + r.get("w", 0) <= scope.get("x", 0) + scope.get("w", 0) + 1
-                      and r.get("y", 0) + r.get("h", 0) <= scope.get("y", 0) + scope.get("h", 0) + 1):
+    if scope and not (
+        r.get("x", 0) >= scope.get("x", 0) - 1
+        and r.get("y", 0) >= scope.get("y", 0) - 1
+        and r.get("x", 0) + r.get("w", 0) <= scope.get("x", 0) + scope.get("w", 0) + 1
+        and r.get("y", 0) + r.get("h", 0) <= scope.get("y", 0) + scope.get("h", 0) + 1
+    ):
         return None
     return size, lh, r.get("w", 0) - pad.get("x", 0)
 
@@ -869,12 +1124,27 @@ def check_reading(label, dump, texts, report):
             continue
         size, lh, width = m
         outside = not (e.get("inControl") or e.get("inFixed"))
-        full = e.get("fullLen") if e.get("fullLen") is not None else u16((e.get("text") or "").strip())
-        if (e.get("tag") in READING_TAGS and READING_PX[0] <= size <= READING_PX[1] and lh < READING_LEADING * size
-                and outside and not (is_heading_el(e) or e.get("inNav")) and full >= READING_MIN_CHARS
-                and weight_of(e.get("fontWeight")) < LEAD_BOLD_WEIGHT):
+        full = (
+            e.get("fullLen")
+            if e.get("fullLen") is not None
+            else u16((e.get("text") or "").strip())
+        )
+        if (
+            e.get("tag") in READING_TAGS
+            and READING_PX[0] <= size <= READING_PX[1]
+            and lh < READING_LEADING * size
+            and outside
+            and not (is_heading_el(e) or e.get("inNav"))
+            and full >= READING_MIN_CHARS
+            and weight_of(e.get("fontWeight")) < LEAD_BOLD_WEIGHT
+        ):
             tight.append((e, lh / size))
-        if e.get("tag") in LINE_TAGS and size >= LINE_MIN_PX and outside and not e.get("preformatted"):
+        if (
+            e.get("tag") in LINE_TAGS
+            and size >= LINE_MIN_PX
+            and outside
+            and not e.get("preformatted")
+        ):
             spacing = px(e.get("letterSpacing")) or 0.0
             width = e["lineW"] if e.get("lineW") is not None else width
             if CJK.search(e["text"]):
@@ -885,16 +1155,33 @@ def check_reading(label, dump, texts, report):
                 long_.append((e, per_line, limit))
     if tight:
         n = len(tight)
-        report.add(("R21",), "WARNING", "; ".join(location(e) for e, _ in tight[:MAX_LOCATIONS]),
-                   "line height %.2f times the font size on %d text element%s at %s (needs %.1f)"
-                   % (min(ratio for _, ratio in tight), n, plural(n), LABEL, READING_LEADING),
-                   "Set the line height of reading text to 1.5 times the size or more.", label)
+        report.add(
+            ("R21",),
+            "WARNING",
+            "; ".join(location(e) for e, _ in tight[:MAX_LOCATIONS]),
+            "line height %.2f times the font size on %d text element%s at %s (needs %.1f)"
+            % (min(ratio for _, ratio in tight), n, plural(n), LABEL, READING_LEADING),
+            "Set the line height of reading text to 1.5 times the size or more.",
+            label,
+        )
     if long_:
         n = len(long_)
-        report.add(("R22",), "WARNING", "; ".join(location(x) for x, _, _ in long_[:MAX_LOCATIONS]),
-                   "%d text element%s at %s hold%s up to %.0f characters per line (limit %d)"
-                   % (n, plural(n), LABEL, "s" if n == 1 else "", max(p for _, p, _ in long_), long_[0][2]),
-                   "Cap the measure: max-w-[40em] for Japanese reading text, max-w-prose for Latin.", label)
+        report.add(
+            ("R22",),
+            "WARNING",
+            "; ".join(location(x) for x, _, _ in long_[:MAX_LOCATIONS]),
+            "%d text element%s at %s hold%s up to %.0f characters per line (limit %d)"
+            % (
+                n,
+                plural(n),
+                LABEL,
+                "s" if n == 1 else "",
+                max(p for _, p, _ in long_),
+                long_[0][2],
+            ),
+            "Cap the measure: max-w-[40em] for Japanese reading text, max-w-prose for Latin.",
+            label,
+        )
     return {id(e) for e, _ in tight}
 
 
@@ -906,7 +1193,11 @@ def normal_url(url):
     host = host[4:] if host.startswith("www.") else host
     path = re.sub(r"/index\.html?$", "/", parts.path)
     path = path.rstrip("/") if len(path) > 1 else ""
-    query = sorted(q for q in parts.query.split("&") if q and not TRACKING_KEY.match(q.split("=")[0]))
+    query = sorted(
+        q
+        for q in parts.query.split("&")
+        if q and not TRACKING_KEY.match(q.split("=")[0])
+    )
     return host + path + ("?" + "&".join(query) if query else "")
 
 
@@ -916,87 +1207,228 @@ def check_link_names(label, controls, report):
     for c in controls:
         href = (c.get("href") or "").strip()
         name = (c.get("ariaLabel") or c.get("text") or "").strip()
-        if c.get("tag") == "a" and name and href and href != "#" and not href.startswith("javascript:") and is_rendered_control(c):
-            names.setdefault(name, set()).add(normal_url((c.get("url") or href).strip()))
+        if (
+            c.get("tag") == "a"
+            and name
+            and href
+            and href != "#"
+            and not href.startswith("javascript:")
+            and is_rendered_control(c)
+        ):
+            names.setdefault(name, set()).add(
+                normal_url((c.get("url") or href).strip())
+            )
     shared = [name for name, urls in names.items() if len(urls) >= 2]
     if shared:
-        report.add(("R23",), "NOTE", "links at " + LABEL,
-                   "%d link name%s go%s to different destinations at %s, for example %s"
-                   % (len(shared), plural(len(shared)), "es" if len(shared) == 1 else "", LABEL,
-                      ", ".join(snippet(n) for n in shared[:MAX_LOCATIONS])),
-                   "Give each link its own aria-label, or write link text that names its destination.", label)
+        report.add(
+            ("R23",),
+            "NOTE",
+            "links at " + LABEL,
+            "%d link name%s go%s to different destinations at %s, for example %s"
+            % (
+                len(shared),
+                plural(len(shared)),
+                "es" if len(shared) == 1 else "",
+                LABEL,
+                ", ".join(snippet(n) for n in shared[:MAX_LOCATIONS]),
+            ),
+            "Give each link its own aria-label, or write link text that names its destination.",
+            label,
+        )
 
 
 def check_brand(label, texts, brand, report):
     """R24: the product name drawn on a screen whose brief lists no brand area."""
     hits = [e for e in texts if (e.get("text") or "").strip() == brand]
     if hits:
-        report.add(("R24",), "WARNING", "; ".join(location(e) for e in hits[:MAX_LOCATIONS]),
-                   "product name %s drawn at %s while the plan's Brand area is none" % (snippet(brand), LABEL),
-                   "Remove the name, or list it in the brief's `- Brand area:` line.", label)
+        report.add(
+            ("R24",),
+            "WARNING",
+            "; ".join(location(e) for e in hits[:MAX_LOCATIONS]),
+            "product name %s drawn at %s while the plan's Brand area is none"
+            % (snippet(brand), LABEL),
+            "Remove the name, or list it in the brief's `- Brand area:` line.",
+            label,
+        )
 
 
 # ---- R25 to R41 and the extensions of R4, R20, R21: thresholds from pbakaus/impeccable @ df3a4ab ----
 
-SAFE_TAGS = frozenset("blockquote nav a input textarea select pre code span th td tr li label button hr html head "
-                      "body script style link meta title br img svg path circle rect line polyline polygon g defs use".split())
+SAFE_TAGS = frozenset(
+    "blockquote nav a input textarea select pre code span th td tr li label button hr html head "
+    "body script style link meta title br img svg path circle rect line polyline polygon g defs use".split()
+)
 HEADING_TAGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 # impeccable constants.rs KNOWN_SERIF_FONTS and GENERIC_FONTS
-SERIF_FACES = frozenset(["fraunces", "recoleta", "newsreader", "playfair display", "playfair", "cormorant",
-                         "cormorant garamond", "garamond", "eb garamond", "tiempos", "tiempos headline",
-                         "tiempos text", "lora", "vollkorn", "spectral", "source serif pro", "source serif 4",
-                         "source serif", "ibm plex serif", "merriweather", "libre caslon", "libre baskerville",
-                         "baskerville", "georgia", "times new roman", "times", "dm serif display", "dm serif text",
-                         "instrument serif", "gt sectra", "ogg", "canela", "freight display", "freight text"])
-IMP_GENERIC = frozenset(["serif", "sans-serif", "monospace", "cursive", "fantasy", "inherit", "initial", "unset",
-                         "revert", "system-ui", "ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded",
-                         "-apple-system", "blinkmacsystemfont", "segoe ui"])
-ITALIC_SERIF_PX = 48.0            # R25 (rules.rs check_italic_serif)
-LABEL_RATIO, LABEL_MAX_PX = 0.45, 16.0   # R26/R28 (text_rules.rs label_size_ceiling)
+SERIF_FACES = frozenset(
+    [
+        "fraunces",
+        "recoleta",
+        "newsreader",
+        "playfair display",
+        "playfair",
+        "cormorant",
+        "cormorant garamond",
+        "garamond",
+        "eb garamond",
+        "tiempos",
+        "tiempos headline",
+        "tiempos text",
+        "lora",
+        "vollkorn",
+        "spectral",
+        "source serif pro",
+        "source serif 4",
+        "source serif",
+        "ibm plex serif",
+        "merriweather",
+        "libre caslon",
+        "libre baskerville",
+        "baskerville",
+        "georgia",
+        "times new roman",
+        "times",
+        "dm serif display",
+        "dm serif text",
+        "instrument serif",
+        "gt sectra",
+        "ogg",
+        "canela",
+        "freight display",
+        "freight text",
+    ]
+)
+IMP_GENERIC = frozenset(
+    [
+        "serif",
+        "sans-serif",
+        "monospace",
+        "cursive",
+        "fantasy",
+        "inherit",
+        "initial",
+        "unset",
+        "revert",
+        "system-ui",
+        "ui-serif",
+        "ui-sans-serif",
+        "ui-monospace",
+        "ui-rounded",
+        "-apple-system",
+        "blinkmacsystemfont",
+        "segoe ui",
+    ]
+)
+ITALIC_SERIF_PX = 48.0  # R25 (rules.rs check_italic_serif)
+LABEL_RATIO, LABEL_MAX_PX = 0.45, 16.0  # R26/R28 (text_rules.rs label_size_ceiling)
 KICKER_BASE_PX, NUMBERED_BASE_PX = 14.0, 13.0
 KICKER_MIN_TRACK_EM = 0.06
-HERO_H1_PX, HERO_LABEL_PX = 48.0, 14.0   # R27 (rules.rs check_hero_eyebrow)
+HERO_H1_PX, HERO_LABEL_PX = 48.0, 14.0  # R27 (rules.rs check_hero_eyebrow)
 HERO_TRACK_PX, HERO_TRACK_EM = 1.6, 0.08
-OVERSIZED_H1_PX, OVERSIZED_H1_CHARS = 72.0, 40   # R29 (measures.rs check_oversized_h1)
+OVERSIZED_H1_PX, OVERSIZED_H1_CHARS = 72.0, 40  # R29 (measures.rs check_oversized_h1)
 OVERSIZED_H1_HEIGHT, OVERSIZED_H1_AREA = 0.28, 0.25
-CRUSHED_EM, CRUSHED_EM_DISPLAY, DISPLAY_PX = -0.07, -0.09, 40.0   # R30 (text_rules.rs tracking_is_crushed)
-HIDDEN_MIN_CHARS, HIDDEN_MIN_HIDDEN, HIDDEN_SHARE = 200, 150, 0.3   # R31 (measures.rs content_hidden_reports)
-OCCLUDED_BOX, OCCLUDED_TEXT = 0.3, 0.45   # R32 (page_checks.rs check_text_occlusion_dom)
-GRAY_MIN_L, GRAY_MAX_L, GRAY_MAX_S = 0.3, 0.85, 0.2   # R33 (color.rs is_gray_ink)
-GRAY_BG_SPREAD, GRAY_DARK_LUM, GRAY_PALE_L, GRAY_PALE_C = 40.0, 0.01, 0.9, 0.09   # R33 (rules.rs)
-EDGE_PHONE_MAX, EDGE_GUTTER_PHONE, EDGE_GUTTER = 480.0, 12.0, 16.0   # R35 (quality.rs)
+CRUSHED_EM, CRUSHED_EM_DISPLAY, DISPLAY_PX = (
+    -0.07,
+    -0.09,
+    40.0,
+)  # R30 (text_rules.rs tracking_is_crushed)
+HIDDEN_MIN_CHARS, HIDDEN_MIN_HIDDEN, HIDDEN_SHARE = (
+    200,
+    150,
+    0.3,
+)  # R31 (measures.rs content_hidden_reports)
+OCCLUDED_BOX, OCCLUDED_TEXT = 0.3, 0.45  # R32 (page_checks.rs check_text_occlusion_dom)
+GRAY_MIN_L, GRAY_MAX_L, GRAY_MAX_S = 0.3, 0.85, 0.2  # R33 (color.rs is_gray_ink)
+GRAY_BG_SPREAD, GRAY_DARK_LUM, GRAY_PALE_L, GRAY_PALE_C = (
+    40.0,
+    0.01,
+    0.9,
+    0.09,
+)  # R33 (rules.rs)
+EDGE_PHONE_MAX, EDGE_GUTTER_PHONE, EDGE_GUTTER = 480.0, 12.0, 16.0  # R35 (quality.rs)
 EDGE_FILL, FIXED_BAR_EDGE = 0.9, 4.0
-RHYTHM_MIN_HEADINGS, RHYTHM_MAX_BELOW, RHYTHM_MIN_BELOW = 2, 160.0, 6.0   # R36 (page_checks.rs)
+RHYTHM_MIN_HEADINGS, RHYTHM_MAX_BELOW, RHYTHM_MIN_BELOW = (
+    2,
+    160.0,
+    6.0,
+)  # R36 (page_checks.rs)
 RHYTHM_RATIO, RHYTHM_DEFICIT, RHYTHM_EVEN_SLACK = 0.75, 12.0, 0.5
-JUSTIFY_NARROW_CHARS = 45.0       # R37 (rules/text.rs)
-ALL_CAPS_RUN = 80                 # R38
-WIDE_TRACK_EM = 0.05              # R39
-REPEAT_MIN, REPEAT_SPOTS = 3, 3   # R40
-HAIRLINE_MAX_PX, HAIRLINE_MIN_ALPHA, HALO_MIN_ALPHA, HALO_MIN_BLUR = 1.5, 0.28, 0.12, 32.0   # R41 (measures.rs)
+JUSTIFY_NARROW_CHARS = 45.0  # R37 (rules/text.rs)
+ALL_CAPS_RUN = 80  # R38
+WIDE_TRACK_EM = 0.05  # R39
+REPEAT_MIN, REPEAT_SPOTS = 3, 3  # R40
+HAIRLINE_MAX_PX, HAIRLINE_MIN_ALPHA, HALO_MIN_ALPHA, HALO_MIN_BLUR = (
+    1.5,
+    0.28,
+    0.12,
+    32.0,
+)  # R41 (measures.rs)
 SHADOW_ROW_MIN, SHADOW_SIZE_TOL = 3, 0.25
-OWN_TEXT_MIN = 10                 # R30, R39, R21 tight: own characters; the subtree needs 20 (50 for R21)
-TILE_MIN_PX, TILE_MAX_PX, TILE_RATIO, TILE_MIN_ALPHA = 32.0, 128.0, (0.7, 1.4), 0.05   # R20 extension (check_icon_tile)
-TILE_HEADING_GAP = 4.0            # R20: the icon tile ends at most this far below the top of its heading
-LEAD_DISPLAY_PX, LEAD_TEXT_PX, LEAD_TEXT_RATIO, LEAD_TEXT_LINES = 24.0, 20.0, 1.15, 3   # R21 extension (rules/text.rs)
+OWN_TEXT_MIN = (
+    10  # R30, R39, R21 tight: own characters; the subtree needs 20 (50 for R21)
+)
+TILE_MIN_PX, TILE_MAX_PX, TILE_RATIO, TILE_MIN_ALPHA = (
+    32.0,
+    128.0,
+    (0.7, 1.4),
+    0.05,
+)  # R20 extension (check_icon_tile)
+TILE_HEADING_GAP = (
+    4.0  # R20: the icon tile ends at most this far below the top of its heading
+)
+LEAD_DISPLAY_PX, LEAD_TEXT_PX, LEAD_TEXT_RATIO, LEAD_TEXT_LINES = (
+    24.0,
+    20.0,
+    1.15,
+    3,
+)  # R21 extension (rules/text.rs)
 LEAD_MIN_RATIO, LEAD_MIN_CHARS, LEAD_WRAP_BOXES = 1.25, 80, 1.5
 LEAD_BOLD_WEIGHT, LEAD_BOLD_LINES = 600, 2
-LEAD_MIN_LINES, LEAD_MIN_PX = 3, 9.0   # R21 tight: lines the text runs over; under this size it is a mock-up drawn in HTML
-OVERFLOW_MIN_PX = 16.0            # R4 extension (element_checks.rs TEXT_OVERFLOW_MIN_PX)
+LEAD_MIN_LINES, LEAD_MIN_PX = (
+    3,
+    9.0,
+)  # R21 tight: lines the text runs over; under this size it is a mock-up drawn in HTML
+OVERFLOW_MIN_PX = 16.0  # R4 extension (element_checks.rs TEXT_OVERFLOW_MIN_PX)
 META_TEXT = re.compile(r"[·•|]|\s[/›»>]\s|\b(19|20)\d{2}\b")
 YEAR = re.compile(r"\b(19|20)\d{2}\b")
-DOC_NUMBERING = re.compile(r"^(§|\d+(\.\d+)+\b|(section|article|clause|appendix|exhibit|schedule|chapter|part|rule|title)\s+"
-                           r"([0-9ivxlcIVXLC]+\b|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b)", re.I)
+DOC_NUMBERING = re.compile(
+    r"^(§|\d+(\.\d+)+\b|(section|article|clause|appendix|exhibit|schedule|chapter|part|rule|title)\s+"
+    r"([0-9ivxlcIVXLC]+\b|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b)",
+    re.I,
+)
 STEP_LABEL = re.compile(r"^step\s*\d+", re.I)
 TWO_DIGITS = re.compile(r"^\d{1,2}$")
 NUMBERED_TWO = re.compile(r"^(\d{2})$")
 NUMBERED_SEP = re.compile(r"^(\d{1,2})\s*[^0-9A-Za-z_\s]\s*\S")
 NUMBERED_TAGS = ("span", "p", "div", "small", "em", "strong", "b")
-NO_SPACE_SCRIPTS = ((0x0600, 0x06FF), (0x0750, 0x077F), (0x08A0, 0x08FF), (0x0E00, 0x0E7F), (0x1100, 0x11FF),
-                    (0x2E80, 0x9FFF), (0xA960, 0xA97F), (0xAC00, 0xD7FF), (0xF900, 0xFAFF), (0xFB50, 0xFDFF),
-                    (0xFE70, 0xFEFF), (0xFF66, 0xFF9F), (0x20000, 0x3134F))
-CJK_SCRIPTS = ((0x1100, 0x11FF), (0x3040, 0x30FF), (0x3130, 0x318F), (0x31F0, 0x31FF), (0x3400, 0x4DBF),
-               (0x4E00, 0x9FFF), (0xA960, 0xA97F), (0xAC00, 0xD7FF), (0xF900, 0xFAFF), (0xFF66, 0xFF9F),
-               (0x20000, 0x3FFFF))
+NO_SPACE_SCRIPTS = (
+    (0x0600, 0x06FF),
+    (0x0750, 0x077F),
+    (0x08A0, 0x08FF),
+    (0x0E00, 0x0E7F),
+    (0x1100, 0x11FF),
+    (0x2E80, 0x9FFF),
+    (0xA960, 0xA97F),
+    (0xAC00, 0xD7FF),
+    (0xF900, 0xFAFF),
+    (0xFB50, 0xFDFF),
+    (0xFE70, 0xFEFF),
+    (0xFF66, 0xFF9F),
+    (0x20000, 0x3134F),
+)
+CJK_SCRIPTS = (
+    (0x1100, 0x11FF),
+    (0x3040, 0x30FF),
+    (0x3130, 0x318F),
+    (0x31F0, 0x31FF),
+    (0x3400, 0x4DBF),
+    (0x4E00, 0x9FFF),
+    (0xA960, 0xA97F),
+    (0xAC00, 0xD7FF),
+    (0xF900, 0xFAFF),
+    (0xFF66, 0xFF9F),
+    (0x20000, 0x3FFFF),
+)
 
 
 def u16(text):
@@ -1008,7 +1440,10 @@ def rounded(x):
 
 
 def families(stack):
-    return [f.strip().strip("\"'").strip().lower() for f in re.findall(r"\"[^\"]*\"|'[^']*'|[^,]+", stack or "")]
+    return [
+        f.strip().strip("\"'").strip().lower()
+        for f in re.findall(r"\"[^\"]*\"|'[^']*'|[^,]+", stack or "")
+    ]
 
 
 def primary_family(stack):
@@ -1018,7 +1453,9 @@ def primary_family(stack):
 def resolve_serif(stack):
     """(primary family, is serif): a known serif face, or a stack that names the generic `serif`."""
     primary = primary_family(stack)
-    return primary, bool(primary) and (primary in SERIF_FACES or "serif" in families(stack))
+    return primary, bool(primary) and (
+        primary in SERIF_FACES or "serif" in families(stack)
+    )
 
 
 def script_share(text, ranges, sample=256):
@@ -1044,12 +1481,19 @@ def has_text_run(e, text, subtree_min):
     """impeccable's gate: more than 10 characters of the element's own text and more than `subtree_min` in its subtree
     (`fullLen`; a dump without it counts the own text)."""
     own = u16(text)
-    return own > OWN_TEXT_MIN and (e.get("fullLen") if e.get("fullLen") is not None else own) > subtree_min
+    return (
+        own > OWN_TEXT_MIN
+        and (e.get("fullLen") if e.get("fullLen") is not None else own) > subtree_min
+    )
 
 
 def typed_caps(text):
     letters = [c for c in text if c.isalpha()]
-    return bool(letters) and len(text.strip()) < ALL_CAPS_RUN and all(not c.islower() for c in letters)
+    return (
+        bool(letters)
+        and len(text.strip()) < ALL_CAPS_RUN
+        and all(not c.islower() for c in letters)
+    )
 
 
 def has_context_flags(texts):
@@ -1119,13 +1563,23 @@ def check_italic_serif(label, texts, report):
     for e in texts:
         tag = e.get("hTag") or (e.get("tag") if e.get("tag") in ("h1", "h2") else "")
         size = px(e.get("fontSize"))
-        if tag not in ("h1", "h2") or e.get("fontStyle") != "italic" or not size or size < ITALIC_SERIF_PX:
+        if (
+            tag not in ("h1", "h2")
+            or e.get("fontStyle") != "italic"
+            or not size
+            or size < ITALIC_SERIF_PX
+        ):
             continue
         primary, serif = resolve_serif(e.get("fontFamily"))
         if serif:
-            report.add(("R25", tag, primary, size), "WARNING", location(e),
-                       "italic serif %s (%s) at %gpx at %s" % (tag, primary, size, LABEL),
-                       "Set the headline in roman, or in a non-serif display face; an editorial register may keep it.", label)
+            report.add(
+                ("R25", tag, primary, size),
+                "WARNING",
+                location(e),
+                "italic serif %s (%s) at %gpx at %s" % (tag, primary, size, LABEL),
+                "Set the headline in roman, or in a non-serif display face; an editorial register may keep it.",
+                label,
+            )
 
 
 def label_ceiling(heading_px, base):
@@ -1141,35 +1595,72 @@ def is_accent(colour):
 def kicker_candidate(p):
     text, htext = (p.get("lText") or "").strip(), (p.get("hText") or "").strip()
     hsize, lsize = px(p.get("hSize")) or 0.0, px(p.get("lSize")) or 0.0
-    if not (0 < (p.get("hLevel") or 0) <= 4) or u16(htext) < 3 or re.match(r"^/[0-9A-Za-z_-]+", htext.strip("\"'“”‘’")):
+    if (
+        not (0 < (p.get("hLevel") or 0) <= 4)
+        or u16(htext) < 3
+        or re.match(r"^/[0-9A-Za-z_-]+", htext.strip("\"'“”‘’"))
+    ):
         return False
-    if hsize < 20 or p.get("lTag") not in ("p", "span", "div", "small") or not 2 <= u16(text) <= 34:
+    if (
+        hsize < 20
+        or p.get("lTag") not in ("p", "span", "div", "small")
+        or not 2 <= u16(text) <= 34
+    ):
         return False
-    if STEP_LABEL.match(text) or TWO_DIGITS.match(text) or META_TEXT.search(text) or DOC_NUMBERING.match(text):
+    if (
+        STEP_LABEL.match(text)
+        or TWO_DIGITS.match(text)
+        or META_TEXT.search(text)
+        or DOC_NUMBERING.match(text)
+    ):
         return False
-    upper = (p.get("lTransform") == "uppercase" or (re.search("[A-Z]", text) and not re.search("[a-z]", text))
-             or "small-caps" in (p.get("lVariant") or ""))
-    return bool(upper) and 0 < lsize <= label_ceiling(hsize, KICKER_BASE_PX) \
+    upper = (
+        p.get("lTransform") == "uppercase"
+        or (re.search("[A-Z]", text) and not re.search("[a-z]", text))
+        or "small-caps" in (p.get("lVariant") or "")
+    )
+    return (
+        bool(upper)
+        and 0 < lsize <= label_ceiling(hsize, KICKER_BASE_PX)
         and (px(p.get("lSpacing")) or 0.0) >= lsize * KICKER_MIN_TRACK_EM
+    )
 
 
 def hero_eyebrow(p):
     """R27: the style name of a tracked-caps, accent-bold or dash-prefixed label directly above a display h1, else None."""
     text = (p.get("lFull") or "").strip()
     hsize, lsize = px(p.get("hSize")) or 0.0, px(p.get("lSize")) or 0.0
-    if p.get("hTag") != "h1" or p.get("levels") != 0 or p.get("app") or hsize < HERO_H1_PX:
+    if (
+        p.get("hTag") != "h1"
+        or p.get("levels") != 0
+        or p.get("app")
+        or hsize < HERO_H1_PX
+    ):
         return None
-    if not p.get("lTag") or p.get("lTag") in HEADING_TAGS or not 2 <= u16(text) <= 60 or not 0 < lsize <= HERO_LABEL_PX:
+    if (
+        not p.get("lTag")
+        or p.get("lTag") in HEADING_TAGS
+        or not 2 <= u16(text) <= 60
+        or not 0 < lsize <= HERO_LABEL_PX
+    ):
         return None
     spacing = px(p.get("lSpacing")) or 0.0
-    upper = p.get("lTransform") == "uppercase" or (re.search("[A-Z]", text) and not re.search("[a-z]", text))
+    upper = p.get("lTransform") == "uppercase" or (
+        re.search("[A-Z]", text) and not re.search("[a-z]", text)
+    )
     dated = spacing < HERO_TRACK_PX and (p.get("hasTime") or YEAR.search(text))
-    tracked = spacing >= HERO_TRACK_PX or (spacing > 0 and spacing >= lsize * HERO_TRACK_EM - 1e-9)
+    tracked = spacing >= HERO_TRACK_PX or (
+        spacing > 0 and spacing >= lsize * HERO_TRACK_EM - 1e-9
+    )
     if upper and not dated and tracked:
         return "tracked-caps"
     if weight_of(p.get("lWeight")) >= 700 and is_accent(p.get("lColor")):
         return "accent-bold"
-    return "dash-prefix" if p.get("dash") or (p.get("dashColor") and is_accent(p["dashColor"])) else None
+    return (
+        "dash-prefix"
+        if p.get("dash") or (p.get("dashColor") and is_accent(p["dashColor"]))
+        else None
+    )
 
 
 def numbered_index(text):
@@ -1183,14 +1674,25 @@ def numbered_index(text):
 def numbered_candidate(p):
     hsize, lsize = px(p.get("hSize")) or 0.0, px(p.get("lSize")) or 0.0
     index = numbered_index(p.get("lText"))
-    if index is None or p.get("hTag") not in ("h2", "h3", "h4") or u16((p.get("hText") or "").strip()) < 3:
+    if (
+        index is None
+        or p.get("hTag") not in ("h2", "h3", "h4")
+        or u16((p.get("hText") or "").strip()) < 3
+    ):
         return None
-    if p.get("lTag") not in NUMBERED_TAGS or not 0 < lsize <= label_ceiling(hsize, NUMBERED_BASE_PX):
+    if p.get("lTag") not in NUMBERED_TAGS or not 0 < lsize <= label_ceiling(
+        hsize, NUMBERED_BASE_PX
+    ):
         return None
     if hsize and hsize < lsize * 1.3:
         return None
-    style = (px(p.get("lSpacing")) or 0.0) >= 0.5 or weight_of(p.get("lWeight")) >= 600 \
-        or "mono" in (p.get("lFamily") or "").lower() or p.get("lTransform") == "uppercase" or is_accent(p.get("lColor"))
+    style = (
+        (px(p.get("lSpacing")) or 0.0) >= 0.5
+        or weight_of(p.get("lWeight")) >= 600
+        or "mono" in (p.get("lFamily") or "").lower()
+        or p.get("lTransform") == "uppercase"
+        or is_accent(p.get("lColor"))
+    )
     return index if style else None
 
 
@@ -1204,32 +1706,78 @@ def check_labels(label, dump, report):
         hero = hero_eyebrow(p)
         if hero:
             heroes.append((p, hero))
-        if p.get("skip") or p.get("app") or p.get("inCard") or p.get("beside") or (p.get("levels", 0) > 0 and not p.get("near")):
+        if (
+            p.get("skip")
+            or p.get("app")
+            or p.get("inCard")
+            or p.get("beside")
+            or (p.get("levels", 0) > 0 and not p.get("near"))
+        ):
             continue
         spacing = px(p.get("lSpacing")) or 0.0
-        handed_off = p.get("hTag") == "h1" and (px(p.get("hSize")) or 0.0) >= HERO_H1_PX and (spacing >= HERO_TRACK_PX or bool(hero))
+        handed_off = (
+            p.get("hTag") == "h1"
+            and (px(p.get("hSize")) or 0.0) >= HERO_H1_PX
+            and (spacing >= HERO_TRACK_PX or bool(hero))
+        )
         if kicker_candidate(p) and not handed_off:
             kickers.append(p)
-        index = numbered_candidate(p) if p.get("levels", 0) <= 1 or p.get("near") else None
-        if index is not None and not p.get("media") and p.get("lTag") not in HEADING_TAGS:
+        index = (
+            numbered_candidate(p) if p.get("levels", 0) <= 1 or p.get("near") else None
+        )
+        if (
+            index is not None
+            and not p.get("media")
+            and p.get("lTag") not in HEADING_TAGS
+        ):
             numbered.append((p, index))
 
     def pair_text(p):
-        return '"%s" above %s "%s"' % ((p.get("lText") or "")[:40], p.get("hTag"), (p.get("hText") or "")[:60])
+        return '"%s" above %s "%s"' % (
+            (p.get("lText") or "")[:40],
+            p.get("hTag"),
+            (p.get("hText") or "")[:60],
+        )
+
     if kickers:
         n = len(kickers)
-        report.add(("R26",), "WARNING", "; ".join("label %s at %s" % (pair_text(p), LABEL) for p in kickers[:MAX_LOCATIONS]),
-                   "%d tracked uppercase label%s sit%s directly above a heading at %s" % (n, plural(n), "s" if n == 1 else "", LABEL),
-                   "Delete the label and let the heading carry the weight; work the words into the heading or the body.", label)
+        report.add(
+            ("R26",),
+            "WARNING",
+            "; ".join(
+                "label %s at %s" % (pair_text(p), LABEL)
+                for p in kickers[:MAX_LOCATIONS]
+            ),
+            "%d tracked uppercase label%s sit%s directly above a heading at %s"
+            % (n, plural(n), "s" if n == 1 else "", LABEL),
+            "Delete the label and let the heading carry the weight; work the words into the heading or the body.",
+            label,
+        )
     if heroes:
-        report.add(("R27",), "WARNING", "; ".join("eyebrow %s at %s" % (pair_text(p), LABEL) for p, _ in heroes[:MAX_LOCATIONS]),
-                   "hero eyebrow (%s) above a display h1 at %s" % (heroes[0][1], LABEL),
-                   "Drop the eyebrow, fold its words into the headline, or make it a breadcrumb.", label)
+        report.add(
+            ("R27",),
+            "WARNING",
+            "; ".join(
+                "eyebrow %s at %s" % (pair_text(p), LABEL)
+                for p, _ in heroes[:MAX_LOCATIONS]
+            ),
+            "hero eyebrow (%s) above a display h1 at %s" % (heroes[0][1], LABEL),
+            "Drop the eyebrow, fold its words into the headline, or make it a breadcrumb.",
+            label,
+        )
     if len(numbered) >= 2 and len({i for _, i in numbered}) >= 2:
         n = len(numbered)
-        report.add(("R28",), "NOTE", "; ".join("label %s at %s" % (pair_text(p), LABEL) for p, _ in numbered[:MAX_LOCATIONS]),
-                   "%d tiny numbered section labels beside headings at %s" % (n, LABEL),
-                   "Let hierarchy, content and rhythm carry the sequence; drop the numbers.", label)
+        report.add(
+            ("R28",),
+            "NOTE",
+            "; ".join(
+                "label %s at %s" % (pair_text(p), LABEL)
+                for p, _ in numbered[:MAX_LOCATIONS]
+            ),
+            "%d tiny numbered section labels beside headings at %s" % (n, LABEL),
+            "Let hierarchy, content and rhythm carry the sequence; drop the numbers.",
+            label,
+        )
 
 
 def check_h1_size(label, dump, report):
@@ -1242,13 +1790,21 @@ def check_h1_size(label, dump, report):
             continue
         r, detail = h.get("rect"), ""
         if r and vw > 0 and vh > 0:
-            height_ratio, area_ratio = r.get("h", 0) / vh, r.get("w", 0) * r.get("h", 0) / (vw * vh)
+            height_ratio, area_ratio = (
+                r.get("h", 0) / vh,
+                r.get("w", 0) * r.get("h", 0) / (vw * vh),
+            )
             if height_ratio < OVERSIZED_H1_HEIGHT and area_ratio < OVERSIZED_H1_AREA:
                 continue
             detail = ", %d%% of the viewport height" % rounded(height_ratio * 100)
-        report.add(("R29", text), "WARNING", 'h1 "%s" at %s' % (text[:24], LABEL),
-                   "%gpx h1 of %d characters%s at %s" % (size, u16(text), detail, LABEL),
-                   "Set a long headline smaller, or cut the copy to a short one.", label)
+        report.add(
+            ("R29", text),
+            "WARNING",
+            'h1 "%s" at %s' % (text[:24], LABEL),
+            "%gpx h1 of %d characters%s at %s" % (size, u16(text), detail, LABEL),
+            "Set a long headline smaller, or cut the copy to a short one.",
+            label,
+        )
 
 
 def check_tracking(label, texts, report):
@@ -1262,41 +1818,88 @@ def check_tracking(label, texts, report):
             limit = CRUSHED_EM_DISPLAY if size >= DISPLAY_PX else CRUSHED_EM
             if spacing / size < limit and not is_cjk_text(text):
                 crushed.append((e, spacing / size))
-        if flags and size > 0 and has_text_run(e, text, 20) and spacing > 0 and spacing / size > WIDE_TRACK_EM:
-            caps_label = e.get("textTransform") == "uppercase" or (e.get("textTransform") != "lowercase" and typed_caps(text))
+        if (
+            flags
+            and size > 0
+            and has_text_run(e, text, 20)
+            and spacing > 0
+            and spacing / size > WIDE_TRACK_EM
+        ):
+            caps_label = e.get("textTransform") == "uppercase" or (
+                e.get("textTransform") != "lowercase" and typed_caps(text)
+            )
             control = e.get("inControl") and line_count(e) == 1
             if not caps_label and not control and not is_cjk_text(text):
                 wide.append((e, spacing / size))
-        if flags and e.get("textTransform") == "uppercase" and not is_heading_el(e) and u16(re.sub(r"\s+", " ", text)) >= ALL_CAPS_RUN:
+        if (
+            flags
+            and e.get("textTransform") == "uppercase"
+            and not is_heading_el(e)
+            and u16(re.sub(r"\s+", " ", text)) >= ALL_CAPS_RUN
+        ):
             caps.append(e)
         if e.get("textAlign") == "justify" and e.get("hyphens") != "auto":
             inside, other = script_share(text, NO_SPACE_SCRIPTS, 400)
-            if multiline_text(e, None) and size > 0 and (e.get("rect") or {}).get("w", 0) / (0.5 * size) <= JUSTIFY_NARROW_CHARS \
-                    and not inside > other:
+            if (
+                multiline_text(e, None)
+                and size > 0
+                and (e.get("rect") or {}).get("w", 0) / (0.5 * size)
+                <= JUSTIFY_NARROW_CHARS
+                and not inside > other
+            ):
                 justified.append(e)
     if crushed:
         n = len(crushed)
-        report.add(("R30",), "WARNING", "; ".join(location(e) for e, _ in crushed[:MAX_LOCATIONS]),
-                   "letter-spacing %.2fem at %s (%d element%s; limit %.2fem, %.2fem from %gpx)"
-                   % (min(r for _, r in crushed), LABEL, n, plural(n), CRUSHED_EM, CRUSHED_EM_DISPLAY, DISPLAY_PX),
-                   "Tighten display type optically: keep the tracking above -0.07em (-0.09em from 40px).", label)
+        report.add(
+            ("R30",),
+            "WARNING",
+            "; ".join(location(e) for e, _ in crushed[:MAX_LOCATIONS]),
+            "letter-spacing %.2fem at %s (%d element%s; limit %.2fem, %.2fem from %gpx)"
+            % (
+                min(r for _, r in crushed),
+                LABEL,
+                n,
+                plural(n),
+                CRUSHED_EM,
+                CRUSHED_EM_DISPLAY,
+                DISPLAY_PX,
+            ),
+            "Tighten display type optically: keep the tracking above -0.07em (-0.09em from 40px).",
+            label,
+        )
     if wide:
         n = len(wide)
-        report.add(("R39",), "WARNING", "; ".join(location(e) for e, _ in wide[:MAX_LOCATIONS]),
-                   "letter-spacing %.2fem on body text at %s (%d element%s; limit %.2fem)"
-                   % (max(r for _, r in wide), LABEL, n, plural(n), WIDE_TRACK_EM),
-                   "Keep body text at 0.05em of tracking or less; wide tracking belongs to short uppercase labels.", label)
+        report.add(
+            ("R39",),
+            "WARNING",
+            "; ".join(location(e) for e, _ in wide[:MAX_LOCATIONS]),
+            "letter-spacing %.2fem on body text at %s (%d element%s; limit %.2fem)"
+            % (max(r for _, r in wide), LABEL, n, plural(n), WIDE_TRACK_EM),
+            "Keep body text at 0.05em of tracking or less; wide tracking belongs to short uppercase labels.",
+            label,
+        )
     if caps:
         n = len(caps)
-        report.add(("R38",), "WARNING", "; ".join(location(e) for e in caps[:MAX_LOCATIONS]),
-                   "text-transform: uppercase on %d element%s of %d characters or more at %s" % (n, plural(n), ALL_CAPS_RUN, LABEL),
-                   "Set sentences in sentence case; keep uppercase for short labels and headings.", label)
+        report.add(
+            ("R38",),
+            "WARNING",
+            "; ".join(location(e) for e in caps[:MAX_LOCATIONS]),
+            "text-transform: uppercase on %d element%s of %d characters or more at %s"
+            % (n, plural(n), ALL_CAPS_RUN, LABEL),
+            "Set sentences in sentence case; keep uppercase for short labels and headings.",
+            label,
+        )
     if justified:
         n = len(justified)
-        report.add(("R37",), "WARNING", "; ".join(location(e) for e in justified[:MAX_LOCATIONS]),
-                   "text-align: justify without hyphens: auto on %d element%s of %g characters per line or fewer at %s"
-                   % (n, plural(n), JUSTIFY_NARROW_CHARS, LABEL),
-                   "Use text-align: left, widen the measure, or enable hyphens: auto.", label)
+        report.add(
+            ("R37",),
+            "WARNING",
+            "; ".join(location(e) for e in justified[:MAX_LOCATIONS]),
+            "text-align: justify without hyphens: auto on %d element%s of %g characters per line or fewer at %s"
+            % (n, plural(n), JUSTIFY_NARROW_CHARS, LABEL),
+            "Use text-align: left, widen the measure, or enable hyphens: auto.",
+            label,
+        )
 
 
 def check_hidden_text(label, dump, report):
@@ -1305,46 +1908,89 @@ def check_hidden_text(label, dump, report):
     if not hidden:
         return
     total, gone = hidden.get("total", 0), hidden.get("hidden", 0)
-    if total >= HIDDEN_MIN_CHARS and gone >= HIDDEN_MIN_HIDDEN and gone / total > HIDDEN_SHARE:
+    if (
+        total >= HIDDEN_MIN_CHARS
+        and gone >= HIDDEN_MIN_HIDDEN
+        and gone / total > HIDDEN_SHARE
+    ):
         sample = (hidden.get("samples") or [""])[0]
-        report.add(("R31",), "CRITICAL", "page text at " + LABEL,
-                   "%d%% of the page text (%d of %d characters) stays at opacity 0 or visibility hidden%s at %s"
-                   % (rounded(gone / total * 100), gone, total, ' (for example "%s")' % sample if sample else "", LABEL),
-                   "Make the content visible by default; let JavaScript enhance the entrance and never gate its existence.", label)
+        report.add(
+            ("R31",),
+            "CRITICAL",
+            "page text at " + LABEL,
+            "%d%% of the page text (%d of %d characters) stays at opacity 0 or visibility hidden%s at %s"
+            % (
+                rounded(gone / total * 100),
+                gone,
+                total,
+                ' (for example "%s")' % sample if sample else "",
+                LABEL,
+            ),
+            "Make the content visible by default; let JavaScript enhance the entrance and never gate its existence.",
+            label,
+        )
 
 
 def check_occlusion(label, dump, report):
     """R32: the probe found text covered by an opaque box (30% of its points) or by other text on a layer (45%)."""
     for o in dump.get("occlusions") or []:
         text_like = o.get("kind") == "text"
-        if o.get("frac", 0) >= (OCCLUDED_TEXT if text_like else OCCLUDED_BOX) and (not text_like or o.get("layered")):
-            report.add(("R32", o.get("sel"), o.get("by")), "WARNING", '%s "%s" at %s' % (o.get("sel"), (o.get("text") or "")[:24], LABEL),
-                       "%d%% of the text is covered by %s (%s) at %s"
-                       % (rounded(o.get("frac", 0) * 100), "overlapping text" if text_like else "an opaque element", o.get("by"), LABEL),
-                       "Give the layers room, or move the text out from under the layer above it.", label)
+        if o.get("frac", 0) >= (OCCLUDED_TEXT if text_like else OCCLUDED_BOX) and (
+            not text_like or o.get("layered")
+        ):
+            report.add(
+                ("R32", o.get("sel"), o.get("by")),
+                "WARNING",
+                '%s "%s" at %s' % (o.get("sel"), (o.get("text") or "")[:24], LABEL),
+                "%d%% of the text is covered by %s (%s) at %s"
+                % (
+                    rounded(o.get("frac", 0) * 100),
+                    "overlapping text" if text_like else "an opaque element",
+                    o.get("by"),
+                    LABEL,
+                ),
+                "Give the layers room, or move the text out from under the layer above it.",
+                label,
+            )
 
 
 def check_gray_on_color(label, texts, report):
     """R33: gray ink (lightness 0.3 to 0.85, saturation under 0.2) on a background that reads as colour."""
     seen = {}
     for e in texts:
-        if e.get("tag") in SAFE_TAGS or e.get("backgroundFallback") or e.get("disabled"):
+        if (
+            e.get("tag") in SAFE_TAGS
+            or e.get("backgroundFallback")
+            or e.get("disabled")
+        ):
             continue
         fg, bg = parse_colour(e.get("color")), parse_colour(e.get("background"))
-        base = parse_colour(e.get("backgroundBase")) if e.get("backgroundBase") else None
+        base = (
+            parse_colour(e.get("backgroundBase")) if e.get("backgroundBase") else None
+        )
         if fg is None or bg is None:
             continue
         if bg[3] < 1 and base:
             bg = composite(bg, base)
         ink = composite(with_opacity(fg, e), bg) if with_opacity(fg, e)[3] < 1 else fg
         l, s = hsl_ls(rgb255(ink))
-        if s < GRAY_MAX_S and GRAY_MIN_L < l < GRAY_MAX_L and bg_reads_as_colour(rgb255(bg)):
+        if (
+            s < GRAY_MAX_S
+            and GRAY_MIN_L < l < GRAY_MAX_L
+            and bg_reads_as_colour(rgb255(bg))
+        ):
             seen.setdefault((hex_of(ink), hex_of(bg)), []).append(e)
     for (ink, ground), els in seen.items():
         n = len(els)
-        report.add(("R33", ink, ground), "WARNING", "; ".join(location(e) for e in els[:MAX_LOCATIONS]),
-                   "gray text %s on a coloured background %s at %s (%d element%s)" % (ink, ground, LABEL, n, plural(n)),
-                   "Use a darker shade of the background colour for the text, or white or near-white.", label)
+        report.add(
+            ("R33", ink, ground),
+            "WARNING",
+            "; ".join(location(e) for e in els[:MAX_LOCATIONS]),
+            "gray text %s on a coloured background %s at %s (%d element%s)"
+            % (ink, ground, LABEL, n, plural(n)),
+            "Use a darker shade of the background colour for the text, or white or near-white.",
+            label,
+        )
 
 
 def check_cramped(label, texts, report):
@@ -1354,12 +2000,21 @@ def check_cramped(label, texts, report):
         c, size = e.get("cramp"), px(e.get("fontSize")) or 0.0
         if not c or size <= 0:
             continue
-        bv, bg, bleed = c.get("bv") or [False] * 4, bool(c.get("bg")), bool(c.get("bleed"))
+        bv, bg, bleed = (
+            c.get("bv") or [False] * 4,
+            bool(c.get("bg")),
+            bool(c.get("bleed")),
+        )
         v_sides = [i for i in (0, 2) if bg or bv[i]]
         h_sides = [i for i in (3, 1) if (bg and not bleed) or bv[i]]
 
         def low(sides, thresh):
-            return bool(sides) and min(c["pad"][i] for i in sides) < thresh and min(c["inset"][i] for i in sides) < thresh
+            return (
+                bool(sides)
+                and min(c["pad"][i] for i in sides) < thresh
+                and min(c["inset"][i] for i in sides) < thresh
+            )
+
         v_thresh, h_thresh = max(4.0, size * 0.3), max(8.0, size * 0.5)
         if low(v_sides, v_thresh):
             v_hits.append((e, min(c["inset"][i] for i in v_sides), v_thresh, size))
@@ -1369,10 +2024,15 @@ def check_cramped(label, texts, report):
         if hits:
             e, inset, thresh, size = min(hits, key=lambda x: x[1])
             n = len(hits)
-            report.add(("R34", tag), "WARNING", "; ".join(location(x[0]) for x in hits[:MAX_LOCATIONS]),
-                       "%gpx of space %s the text at %s (needs %.1fpx for %gpx text; %d element%s)"
-                       % (round(inset * 10) / 10, where, LABEL, thresh, size, n, plural(n)),
-                       "Add at least 8px (ideally 12 to 16px) of padding inside bordered or coloured containers.", label)
+            report.add(
+                ("R34", tag),
+                "WARNING",
+                "; ".join(location(x[0]) for x in hits[:MAX_LOCATIONS]),
+                "%gpx of space %s the text at %s (needs %.1fpx for %gpx text; %d element%s)"
+                % (round(inset * 10) / 10, where, LABEL, thresh, size, n, plural(n)),
+                "Add at least 8px (ideally 12 to 16px) of padding inside bordered or coloured containers.",
+                label,
+            )
 
 
 def check_edge_text(label, dump, report):
@@ -1383,16 +2043,29 @@ def check_edge_text(label, dump, report):
         return
     # At phone width a page that scrolls sideways (R3 reports it) or declares no device width is laid out by the
     # browser at another width than the capture.
-    if vw < PHONE_MAX and (dump.get("horizontalOverflow") or overflows(dump) or not device_width(dump)):
+    if vw < PHONE_MAX and (
+        dump.get("horizontalOverflow") or overflows(dump) or not device_width(dump)
+    ):
         return
     floor = EDGE_GUTTER_PHONE if vw <= EDGE_PHONE_MAX else EDGE_GUTTER
     hits = []
     for t in entries:
-        if t.get("inNav") or t.get("ownBg") or t.get("positioned") or not t.get("w", 0) / vw > 0.5:
+        if (
+            t.get("inNav")
+            or t.get("ownBg")
+            or t.get("positioned")
+            or not t.get("w", 0) / vw > 0.5
+        ):
             continue
         tl, tr, cl, cr = t["tl"], t["tr"], t["cl"], t["cr"]
-        keeps_gutter = t.get("align") != "justify" and tl >= EDGE_GUTTER and tr <= vw - EDGE_GUTTER
-        if t.get("lines", 1) >= 2 and tr - tl >= (cr - cl) * EDGE_FILL and not keeps_gutter:
+        keeps_gutter = (
+            t.get("align") != "justify" and tl >= EDGE_GUTTER and tr <= vw - EDGE_GUTTER
+        )
+        if (
+            t.get("lines", 1) >= 2
+            and tr - tl >= (cr - cl) * EDGE_FILL
+            and not keeps_gutter
+        ):
             left, right = cl, cr
         elif t.get("listItem"):
             left, right = min(tl, cl), tr
@@ -1408,10 +2081,18 @@ def check_edge_text(label, dump, report):
     if hits:
         t, l, r = hits[0]
         n = len(hits)
-        report.add(("R35",), "WARNING", "; ".join('%s "%s" at %s' % (h.get("sel"), (h.get("text") or "")[:24], LABEL) for h, _, _ in hits[:MAX_LOCATIONS]),
-                   "body text %dpx from the left and %dpx from the right edge at %s (needs %gpx; %d element%s)"
-                   % (l, r, LABEL, floor, n, plural(n)),
-                   "Wrap the content in a container with at least 16px (ideally 24 to 32px) of horizontal padding.", label)
+        report.add(
+            ("R35",),
+            "WARNING",
+            "; ".join(
+                '%s "%s" at %s' % (h.get("sel"), (h.get("text") or "")[:24], LABEL)
+                for h, _, _ in hits[:MAX_LOCATIONS]
+            ),
+            "body text %dpx from the left and %dpx from the right edge at %s (needs %gpx; %d element%s)"
+            % (l, r, LABEL, floor, n, plural(n)),
+            "Wrap the content in a container with at least 16px (ideally 24 to 32px) of horizontal padding.",
+            label,
+        )
 
 
 def check_heading_rhythm(label, dump, report):
@@ -1419,7 +2100,13 @@ def check_heading_rhythm(label, dump, report):
     crowded = []
     for g in dump.get("headingGaps") or []:
         above, below = g.get("above"), g.get("below")
-        if above is None or below is None or g.get("topEdge") or g.get("inCard") or g.get("aboveSeparates"):
+        if (
+            above is None
+            or below is None
+            or g.get("topEdge")
+            or g.get("inCard")
+            or g.get("aboveSeparates")
+        ):
             continue
         if below < RHYTHM_MIN_BELOW or below > RHYTHM_MAX_BELOW:
             continue
@@ -1430,27 +2117,49 @@ def check_heading_rhythm(label, dump, report):
     if len(crowded) >= RHYTHM_MIN_HEADINGS:
         n = len(crowded)
         first = crowded[0][0]
-        report.add(("R36",), "WARNING", "; ".join('%s "%s" at %s' % (g.get("tag"), (g.get("text") or "")[:24], LABEL) for g, _ in crowded[:MAX_LOCATIONS]),
-                   "%d headings sit %s the block above than %s their own content at %s (%gpx above against %gpx below on the first)"
-                   % (n, "closer to" if all(d for _, d in crowded) else "no farther from", "to" if all(d for _, d in crowded) else "from",
-                      LABEL, first["above"], first["below"]),
-                   "Open up the space above each heading so it exceeds the space below it.", label)
+        report.add(
+            ("R36",),
+            "WARNING",
+            "; ".join(
+                '%s "%s" at %s' % (g.get("tag"), (g.get("text") or "")[:24], LABEL)
+                for g, _ in crowded[:MAX_LOCATIONS]
+            ),
+            "%d headings sit %s the block above than %s their own content at %s (%gpx above against %gpx below on the first)"
+            % (
+                n,
+                "closer to" if all(d for _, d in crowded) else "no farther from",
+                "to" if all(d for _, d in crowded) else "from",
+                LABEL,
+                first["above"],
+                first["below"],
+            ),
+            "Open up the space above each heading so it exceeds the space below it.",
+            label,
+        )
 
 
 def check_repeats(label, dump, report):
     """R40: the same text (4 to 48 characters) at 3 or more distinct spots inside one card."""
     for g in dump.get("repeatGroups") or []:
         if g.get("count", 0) >= REPEAT_MIN and g.get("distinct", 0) >= REPEAT_SPOTS:
-            report.add(("R40", g.get("container"), g.get("text")), "WARNING", "%s at %s" % (g.get("container"), LABEL),
-                       '"%s" rendered %d times in distinct spots inside one container at %s' % ((g.get("text") or "")[:40], g["count"], LABEL),
-                       "Say it once, in the slot where it matters most.", label)
+            report.add(
+                ("R40", g.get("container"), g.get("text")),
+                "WARNING",
+                "%s at %s" % (g.get("container"), LABEL),
+                '"%s" rendered %d times in distinct spots inside one container at %s'
+                % ((g.get("text") or "")[:40], g["count"], LABEL),
+                "Say it once, in the slot where it matters most.",
+                label,
+            )
 
 
 def shadow_layers(value):
     """(inset, alpha, x, y, blur, spread) per layer of a computed box-shadow."""
     out = []
     for layer in re.split(r",(?![^(]*\))", value or ""):
-        colour = re.search(r"(?:rgba?|hsla?|oklch|oklab|color)\([^)]*\)|#[0-9a-fA-F]{3,8}", layer)
+        colour = re.search(
+            r"(?:rgba?|hsla?|oklch|oklab|color)\([^)]*\)|#[0-9a-fA-F]{3,8}", layer
+        )
         parsed = parse_colour(colour.group(0)) if colour else (0.0, 0.0, 0.0, 1.0)
         rest = layer.replace(colour.group(0), "") if colour else layer
         lengths = [float(n) for n in re.findall(r"-?\d*\.?\d+(?=px)", rest)]
@@ -1464,7 +2173,11 @@ def halo_blur(value):
     """The widest blur drawn outside the box with at least 0.12 alpha whose halo (blur less a negative spread) reaches 32px."""
     best = None
     for inset, alpha, _, _, blur, spread in shadow_layers(value):
-        if not inset and alpha >= HALO_MIN_ALPHA and blur + min(spread, 0.0) >= HALO_MIN_BLUR:
+        if (
+            not inset
+            and alpha >= HALO_MIN_ALPHA
+            and blur + min(spread, 0.0) >= HALO_MIN_BLUR
+        ):
             best = blur if best is None else max(best, blur)
     return best
 
@@ -1477,10 +2190,19 @@ def check_shadow_rows(label, dump, report):
     pairs = []
     for b in boxes:
         widths, alphas = b.get("borderW") or [], b.get("borderA") or [1] * 4
-        thin = [w for w, a in zip(widths, alphas) if 0 < w <= HAIRLINE_MAX_PX and a >= HAIRLINE_MIN_ALPHA]
+        thin = [
+            w
+            for w, a in zip(widths, alphas)
+            if 0 < w <= HAIRLINE_MAX_PX and a >= HAIRLINE_MIN_ALPHA
+        ]
         blur = halo_blur(b.get("boxShadow"))
         r = b.get("rect") or {}
-        if len(thin) >= 2 and blur is not None and r.get("w") is not None and r.get("h") is not None:
+        if (
+            len(thin) >= 2
+            and blur is not None
+            and r.get("w") is not None
+            and r.get("h") is not None
+        ):
             pairs.append((b, max(thin), blur))
 
     def close(x, y):
@@ -1489,13 +2211,25 @@ def check_shadow_rows(label, dump, report):
     def row_of(b):
         """The siblings of one DOM parent (`domParent`) form a row; a dump without it falls back to the parent box."""
         return b["domParent"] if b.get("domParent") is not None else b.get("parentBox")
+
     for b, thin, blur in pairs:
-        mates = [m for m, _, _ in pairs if row_of(m) == row_of(b)
-                 and close(m["rect"]["w"], b["rect"]["w"]) and close(m["rect"]["h"], b["rect"]["h"])]
+        mates = [
+            m
+            for m, _, _ in pairs
+            if row_of(m) == row_of(b)
+            and close(m["rect"]["w"], b["rect"]["w"])
+            and close(m["rect"]["h"], b["rect"]["h"])
+        ]
         if len(mates) >= SHADOW_ROW_MIN:
-            report.add(("R41", thin, round(blur)), "NOTE", box_location(b),
-                       "%gpx border and %dpx shadow blur repeated across a row of %d boxes at %s" % (thin, round(blur), len(mates), LABEL),
-                       "Commit to one across the row: a defined edge or a soft elevation.", label)
+            report.add(
+                ("R41", thin, round(blur)),
+                "NOTE",
+                box_location(b),
+                "%gpx border and %dpx shadow blur repeated across a row of %d boxes at %s"
+                % (thin, round(blur), len(mates), LABEL),
+                "Commit to one across the row: a defined edge or a soft elevation.",
+                label,
+            )
             break
 
 
@@ -1503,14 +2237,24 @@ def icon_tile_ok(t):
     """R20: a painted, rounded-square container of 32 to 128px (ratio 0.7 to 1.4) that holds an icon and ends at most 4px
     below the top of its heading."""
     w, h = t.get("w") or 0, t.get("h") or 0
-    if not (TILE_MIN_PX <= w <= TILE_MAX_PX and TILE_MIN_PX <= h <= TILE_MAX_PX and TILE_RATIO[0] <= w / h <= TILE_RATIO[1]):
+    if not (
+        TILE_MIN_PX <= w <= TILE_MAX_PX
+        and TILE_MIN_PX <= h <= TILE_MAX_PX
+        and TILE_RATIO[0] <= w / h <= TILE_RATIO[1]
+    ):
         return False
-    painted = (t.get("bgAlpha") or 0) >= TILE_MIN_ALPHA or t.get("bgImage") or (t.get("borderW") or 0) > 0
+    painted = (
+        (t.get("bgAlpha") or 0) >= TILE_MIN_ALPHA
+        or t.get("bgImage")
+        or (t.get("borderW") or 0) > 0
+    )
     if not painted or (t.get("radius") or 0) >= w / 2 or not t.get("hasIcon"):
         return False
     if t.get("iconW") and t["iconW"] >= w * 0.95:
         return False
-    return not (t.get("hTop") and t.get("bottom") and t["bottom"] > t["hTop"] + TILE_HEADING_GAP)
+    return not (
+        t.get("hTop") and t.get("bottom") and t["bottom"] > t["hTop"] + TILE_HEADING_GAP
+    )
 
 
 def check_icon_tiles(label, dump, report):
@@ -1520,12 +2264,34 @@ def check_icon_tiles(label, dump, report):
     if hits:
         n = len(hits)
         first = hits[0]
-        report.add(("R20", "tile"), "WARNING", "; ".join('%s "%s" at %s' % (t.get("hTag"), (t.get("hText") or "")[:24], LABEL) for t in hits[:MAX_LOCATIONS]),
-                   "%dx%dpx icon tile above %s \"%s\" at %s%s"
-                   % (rounded(first["w"]), rounded(first["h"]), first.get("hTag"), (first.get("hText") or "")[:40], LABEL,
-                      "" if n == 1 else "; %d icon tiles in all, above %s" % (n, ", ".join(
-                          '%s "%s"' % (t.get("hTag"), (t.get("hText") or "")[:40]) for t in hits[:MAX_LOCATIONS * 2]))),
-                   "Put the icon beside the heading, or let it sit in flow without its own container.", label)
+        report.add(
+            ("R20", "tile"),
+            "WARNING",
+            "; ".join(
+                '%s "%s" at %s' % (t.get("hTag"), (t.get("hText") or "")[:24], LABEL)
+                for t in hits[:MAX_LOCATIONS]
+            ),
+            '%dx%dpx icon tile above %s "%s" at %s%s'
+            % (
+                rounded(first["w"]),
+                rounded(first["h"]),
+                first.get("hTag"),
+                (first.get("hText") or "")[:40],
+                LABEL,
+                ""
+                if n == 1
+                else "; %d icon tiles in all, above %s"
+                % (
+                    n,
+                    ", ".join(
+                        '%s "%s"' % (t.get("hTag"), (t.get("hText") or "")[:40])
+                        for t in hits[: MAX_LOCATIONS * 2]
+                    ),
+                ),
+            ),
+            "Put the icon beside the heading, or let it sit in flow without its own container.",
+            label,
+        )
 
 
 def check_tight_leading(label, dump, texts, reading_hits, report):
@@ -1536,10 +2302,21 @@ def check_tight_leading(label, dump, texts, reading_hits, report):
     if not has_context_flags(texts):
         return
     for e in texts:
-        text, size, lh = (e.get("text") or "").strip(), px(e.get("fontSize")) or 0.0, px(e.get("lineHeight"))
-        if id(e) in reading_hits or not has_text_run(e, text, LEAD_MIN_CHARS) or is_heading_el(e) \
-                or not (LEAD_MIN_PX <= size < LEAD_DISPLAY_PX) or not lh or e.get("inControl") or e.get("inFixed") \
-                or not rendered(e, dump):
+        text, size, lh = (
+            (e.get("text") or "").strip(),
+            px(e.get("fontSize")) or 0.0,
+            px(e.get("lineHeight")),
+        )
+        if (
+            id(e) in reading_hits
+            or not has_text_run(e, text, LEAD_MIN_CHARS)
+            or is_heading_el(e)
+            or not (LEAD_MIN_PX <= size < LEAD_DISPLAY_PX)
+            or not lh
+            or e.get("inControl")
+            or e.get("inFixed")
+            or not rendered(e, dump)
+        ):
             continue
         ratio = lh / size
         shown = math.floor(ratio * 100 + 0.5) / 100
@@ -1550,28 +2327,49 @@ def check_tight_leading(label, dump, texts, reading_hits, report):
         lines = line_count(e)
         if lines < LEAD_MIN_LINES:
             continue
-        if size >= LEAD_TEXT_PX and shown >= LEAD_TEXT_RATIO and lines <= LEAD_TEXT_LINES:
+        if (
+            size >= LEAD_TEXT_PX
+            and shown >= LEAD_TEXT_RATIO
+            and lines <= LEAD_TEXT_LINES
+        ):
             continue
-        if weight_of(e.get("fontWeight")) >= LEAD_BOLD_WEIGHT and lines <= LEAD_BOLD_LINES:
+        if (
+            weight_of(e.get("fontWeight")) >= LEAD_BOLD_WEIGHT
+            and lines <= LEAD_BOLD_LINES
+        ):
             continue
-        if shown >= 1.0 and ((e.get("textTransform") == "uppercase" and lines <= LEAD_TEXT_LINES) or typed_caps(text)):
+        if shown >= 1.0 and (
+            (e.get("textTransform") == "uppercase" and lines <= LEAD_TEXT_LINES)
+            or typed_caps(text)
+        ):
             continue
         hits.append((e, ratio))
     if hits:
         n = len(hits)
-        report.add(("R21", "tight"), "WARNING", "; ".join(location(e) for e, _ in hits[:MAX_LOCATIONS]),
-                   "line height %.2f times the font size on %d text element%s of 3 lines or more at %s (needs %.2f)"
-                   % (min(r for _, r in hits), n, plural(n), LABEL, LEAD_MIN_RATIO),
-                   "Set the line height of running text to 1.5 to 1.7 times the size.", label)
+        report.add(
+            ("R21", "tight"),
+            "WARNING",
+            "; ".join(location(e) for e, _ in hits[:MAX_LOCATIONS]),
+            "line height %.2f times the font size on %d text element%s of 3 lines or more at %s (needs %.2f)"
+            % (min(r for _, r in hits), n, plural(n), LABEL, LEAD_MIN_RATIO),
+            "Set the line height of running text to 1.5 to 1.7 times the size.",
+            label,
+        )
 
 
 def check_text_collisions(label, dump, report):
     """R4 extension: text that overflows its box (16px or more) and meets another box."""
     for o in dump.get("textOverflow") or []:
         if o.get("delta", 0) >= OVERFLOW_MIN_PX and o.get("meets"):
-            report.add(("R4", "collide", o.get("sel"), o.get("text")), "WARNING", '%s "%s" at %s' % (o.get("sel"), (o.get("text") or "")[:24], LABEL),
-                       "text overflows its box by %dpx and meets %s at %s" % (rounded(o["delta"]), o["meets"], LABEL),
-                       "Let the text wrap, constrain the width, or give the region room.", label)
+            report.add(
+                ("R4", "collide", o.get("sel"), o.get("text")),
+                "WARNING",
+                '%s "%s" at %s' % (o.get("sel"), (o.get("text") or "")[:24], LABEL),
+                "text overflows its box by %dpx and meets %s at %s"
+                % (rounded(o["delta"]), o["meets"], LABEL),
+                "Let the text wrap, constrain the width, or give the region room.",
+                label,
+            )
 
 
 def check_impeccable(label, dump, texts, reading_hits, report):
@@ -1610,8 +2408,14 @@ class Report:
     def add(self, key, severity, loc, evidence, fix, label):
         entry = self.findings.get(key)
         if entry is None:
-            self.findings[key] = {"check": key[0], "severity": severity, "location": loc,
-                                  "evidence": evidence, "fix": fix, "labels": [label]}
+            self.findings[key] = {
+                "check": key[0],
+                "severity": severity,
+                "location": loc,
+                "evidence": evidence,
+                "fix": fix,
+                "labels": [label],
+            }
         else:
             if label not in entry["labels"]:
                 entry["labels"].append(label)
@@ -1622,9 +2426,16 @@ class Report:
         out = []
         for i, entry in enumerate(self.findings.values(), 1):
             at = ", ".join(entry["labels"])
-            out.append({"id": "R-%d" % i, "check": entry["check"], "severity": entry["severity"],
-                        "location": entry["location"].replace(LABEL, at),
-                        "evidence": entry["evidence"].replace(LABEL, at), "fix": entry["fix"]})
+            out.append(
+                {
+                    "id": "R-%d" % i,
+                    "check": entry["check"],
+                    "severity": entry["severity"],
+                    "location": entry["location"].replace(LABEL, at),
+                    "evidence": entry["evidence"].replace(LABEL, at),
+                    "fix": entry["fix"],
+                }
+            )
         return out
 
 
@@ -1644,7 +2455,9 @@ def overflows(dump):
     """True when the page scrolls sideways: the root does not clip, and the document is wider than the window."""
     inner = dump.get("innerWidth") or (dump.get("viewport") or {}).get("width") or 0
     clips = str(dump.get("rootOverflowX") or "visible").lower() in ("hidden", "clip")
-    return not clips and bool(dump.get("scrollWidth")) and dump["scrollWidth"] > inner > 0
+    return (
+        not clips and bool(dump.get("scrollWidth")) and dump["scrollWidth"] > inner > 0
+    )
 
 
 def check_overflow(label, dump, report):
@@ -1652,19 +2465,40 @@ def check_overflow(label, dump, report):
     width = (dump.get("viewport") or {}).get("width") or 0
     if overflows(dump):
         if width < PHONE_MAX and not device_width(dump):
-            report.add(("R3", "desktop-only"), "NOTE", "document at " + LABEL,
-                       "desktop-only document at %s: scrollWidth %s with a viewport meta of %s; phones scale it or receive another document"
-                       % (LABEL, dump.get("scrollWidth"), dump.get("viewportMeta")),
-                       "Add <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"> and let the widest element wrap.", label)
+            report.add(
+                ("R3", "desktop-only"),
+                "NOTE",
+                "document at " + LABEL,
+                "desktop-only document at %s: scrollWidth %s with a viewport meta of %s; phones scale it or receive another document"
+                % (LABEL, dump.get("scrollWidth"), dump.get("viewportMeta")),
+                'Add <meta name="viewport" content="width=device-width, initial-scale=1"> and let the widest element wrap.',
+                label,
+            )
         else:
-            report.add(("R3",), "WARNING", "document at " + LABEL,
-                       "horizontal overflow scrollWidth %s at %s" % (dump.get("scrollWidth"), LABEL),
-                       "Let the widest element wrap or shrink below the viewport width.", label)
-    elif dump.get("horizontalOverflow") and width >= PHONE_MAX \
-            and str(dump.get("rootOverflowX") or "visible").lower() not in ("hidden", "clip"):
-        report.add(("R3", "scrollbar"), "NOTE", "document at " + LABEL,
-                   "a 100vw element adds a horizontal scrollbar where scrollbars take space: scrollWidth %s at %s" % (dump.get("scrollWidth"), LABEL),
-                   "Use width: 100% in place of 100vw.", label)
+            report.add(
+                ("R3",),
+                "WARNING",
+                "document at " + LABEL,
+                "horizontal overflow scrollWidth %s at %s"
+                % (dump.get("scrollWidth"), LABEL),
+                "Let the widest element wrap or shrink below the viewport width.",
+                label,
+            )
+    elif (
+        dump.get("horizontalOverflow")
+        and width >= PHONE_MAX
+        and str(dump.get("rootOverflowX") or "visible").lower()
+        not in ("hidden", "clip")
+    ):
+        report.add(
+            ("R3", "scrollbar"),
+            "NOTE",
+            "document at " + LABEL,
+            "a 100vw element adds a horizontal scrollbar where scrollbars take space: scrollWidth %s at %s"
+            % (dump.get("scrollWidth"), LABEL),
+            "Use width: 100% in place of 100vw.",
+            label,
+        )
 
 
 def is_rendered_control(c):
@@ -1679,9 +2513,15 @@ def check_window_title(label, dump, window, report):
         return
     title = str(dump.get("title") or "")
     if not re.fullmatch(window_title_regex(pattern), title):
-        report.add(("R8", "title"), "WARNING", "document.title at " + LABEL,
-                   "document.title %s at %s; the title row of ## Window gives %s" % (snippet(title, 60), LABEL, snippet(pattern, 60)),
-                   "Set document.title to the title row's text: the file name, then the product name.", label)
+        report.add(
+            ("R8", "title"),
+            "WARNING",
+            "document.title at " + LABEL,
+            "document.title %s at %s; the title row of ## Window gives %s"
+            % (snippet(title, 60), LABEL, snippet(pattern, 60)),
+            "Set document.title to the title row's text: the file name, then the product name.",
+            label,
+        )
 
 
 def check_headings(label, dump, report):
@@ -1691,21 +2531,36 @@ def check_headings(label, dump, report):
     headings = dump.get("headings") or []
     h1 = [h for h in headings if h.get("level") == 1]
     if not any(h.get("level") in (1, 2) for h in headings):
-        report.add(("R8", "none"), "WARNING", "headings at " + LABEL,
-                   "heading hierarchy: no h1 and no h2 rendered among %d heading%s at %s" % (len(headings), plural(len(headings)), LABEL),
-                   "Render a heading that names the screen: one h1.", label)
+        report.add(
+            ("R8", "none"),
+            "WARNING",
+            "headings at " + LABEL,
+            "heading hierarchy: no h1 and no h2 rendered among %d heading%s at %s"
+            % (len(headings), plural(len(headings)), LABEL),
+            "Render a heading that names the screen: one h1.",
+            label,
+        )
     elif len(h1) != 1 and not (dump.get("modal") and not h1):
-        report.add(("R8", "h1", len(h1)), "NOTE", "headings at " + LABEL,
-                   "heading hierarchy: %d h1 at %s" % (len(h1), LABEL),
-                   "Keep one h1 naming the screen.", label)
+        report.add(
+            ("R8", "h1", len(h1)),
+            "NOTE",
+            "headings at " + LABEL,
+            "heading hierarchy: %d h1 at %s" % (len(h1), LABEL),
+            "Keep one h1 naming the screen.",
+            label,
+        )
     prev = None
     for h in headings:
         level = h.get("level")
         if prev is not None and level >= prev + HEADING_SKIP:
-            report.add(("R8", level, prev, h.get("text")), "NOTE",
-                       "h%d %s at %s" % (level, snippet(h.get("text")), LABEL),
-                       "heading hierarchy: h%d follows h%d at %s" % (level, prev, LABEL),
-                       "Use h%d, or add the missing levels." % (prev + 1), label)
+            report.add(
+                ("R8", level, prev, h.get("text")),
+                "NOTE",
+                "h%d %s at %s" % (level, snippet(h.get("text")), LABEL),
+                "heading hierarchy: h%d follows h%d at %s" % (level, prev, LABEL),
+                "Use h%d, or add the missing levels." % (prev + 1),
+                label,
+            )
         prev = level
 
 
@@ -1720,8 +2575,14 @@ def contrast_ratio(el, report):
         return None
     if colour is None or ground is None or not px(el.get("fontSize")):
         return None
-    if el.get("disabled") or el.get("disabledLook") or el.get("slotted") or el.get("tag") in ("text", "tspan") \
-            or el.get("backgroundFallback") or not any(ch.isalnum() for ch in el.get("text") or ""):
+    if (
+        el.get("disabled")
+        or el.get("disabledLook")
+        or el.get("slotted")
+        or el.get("tag") in ("text", "tspan")
+        or el.get("backgroundFallback")
+        or not any(ch.isalnum() for ch in el.get("text") or "")
+    ):
         return None
     if min(colour[3], float(el.get("colorAlpha", 1) or 0)) <= TRANSPARENT_ALPHA:
         return None
@@ -1729,7 +2590,9 @@ def contrast_ratio(el, report):
         ground = composite(ground, base)
     ink = with_opacity(colour, el)
     ratio = contrast(ink, ground)
-    ground_lum = luminance(composite(ground, (1.0, 1.0, 1.0, 1.0)) if ground[3] < 1 else ground)
+    ground_lum = luminance(
+        composite(ground, (1.0, 1.0, 1.0, 1.0)) if ground[3] < 1 else ground
+    )
     ink_lum = luminance(composite(ink, ground) if ink[3] < 1 else ink)
     if ratio <= GROUND_MIN_RATIO or (ink_lum >= ground_lum >= LIGHT_GROUND_LUM):
         return None
@@ -1758,13 +2621,23 @@ def meets_small(c, smalls):
     if not placed(c):
         return False
     cx, cy = centre(c)
-    return any(o is not c and placed(o) and math.hypot(cx - centre(o)[0], cy - centre(o)[1]) < MIN_HIT for o in smalls)
+    return any(
+        o is not c
+        and placed(o)
+        and math.hypot(cx - centre(o)[0], cy - centre(o)[1]) < MIN_HIT
+        for o in smalls
+    )
 
 
 def encloses(a, b):
     """True when control `a`'s box holds control `b`'s box."""
     (aw, ah), (bw, bh) = own_box(a), own_box(b)
-    return a["x"] <= b["x"] and a["y"] <= b["y"] and a["x"] + aw >= b["x"] + bw and a["y"] + ah >= b["y"] + bh
+    return (
+        a["x"] <= b["x"]
+        and a["y"] <= b["y"]
+        and a["x"] + aw >= b["x"] + bw
+        and a["y"] + ah >= b["y"] + bh
+    )
 
 
 def meets_box(c, others):
@@ -1778,90 +2651,192 @@ def meets_box(c, others):
         ow, oh = own_box(o)
         if encloses(o, c) or encloses(c, o):
             continue
-        dx, dy = max(o["x"] - cx, 0, cx - (o["x"] + ow)), max(o["y"] - cy, 0, cy - (o["y"] + oh))
+        dx, dy = (
+            max(o["x"] - cx, 0, cx - (o["x"] + ow)),
+            max(o["y"] - cy, 0, cy - (o["y"] + oh)),
+        )
         if math.hypot(dx, dy) < MIN_HIT / 2:
             return True
     return False
 
 
 def is_search_field(c):
-    return c.get("type") == "search" or bool(c.get("inSearch")) or (c.get("name") or "").lower() in SEARCH_NAMES
+    return (
+        c.get("type") == "search"
+        or bool(c.get("inSearch"))
+        or (c.get("name") or "").lower() in SEARCH_NAMES
+    )
 
 
 def check_controls(label, controls, report, routes=None, page_url=None):
     """R5 hit area, R6 labels and R10 links without a destination or to a view outside the plan, over the controls a reader sees.
     A control that is not rendered, is a visually hidden native input that a visible label or component stands for (`proxy`),
     or sits in a consent banner (`consent`) is no control of its own. One finding per capture for R5 and R10, one per (type, name) for R6."""
-    seen = [c for c in controls if is_rendered_control(c) and not c.get("proxy") and not c.get("consent") and not c.get("disabled")]
+    seen = [
+        c
+        for c in controls
+        if is_rendered_control(c)
+        and not c.get("proxy")
+        and not c.get("consent")
+        and not c.get("disabled")
+    ]
     shown = [c for c in seen if c.get("interactive", True)]
     # `inText` (cdp.js: inline inside a sentence) replaces the display test; a dump without `interactive` carries `inline` alone.
     # `ariaHidden`: a focus guard of a dialog, or a control of the page under an open modal, takes no pointer.
-    small = [c for c in shown if not (c.get("inText") if "interactive" in c else c.get("inline")) and not c.get("ariaHidden")
-             and c.get("appearance") in (None, "none") and 0 < min(own_box(c)) < MIN_HIT]
+    small = [
+        c
+        for c in shown
+        if not (c.get("inText") if "interactive" in c else c.get("inline"))
+        and not c.get("ariaHidden")
+        and c.get("appearance") in (None, "none")
+        and 0 < min(own_box(c)) < MIN_HIT
+    ]
     if small:
         # WCAG 2.5.8 spacing exception: an undersized control passes when the 24px circle at its centre meets no other control's box
         # and no other undersized control's circle. A control with no position (`x`, `y`) cannot pass.
         # A control under 16px whose circle meets another undersized control's is the WARNING form.
-        crowded = [c for c in small if min(own_box(c)) < HIT_FLOOR and meets_small(c, small)]
-        failing = [c for c in small if c not in crowded and (not placed(c) or meets_small(c, small) or meets_box(c, shown))]
+        crowded = [
+            c for c in small if min(own_box(c)) < HIT_FLOOR and meets_small(c, small)
+        ]
+        failing = [
+            c
+            for c in small
+            if c not in crowded
+            and (not placed(c) or meets_small(c, small) or meets_box(c, shown))
+        ]
         for hits, severity in ((crowded, "WARNING"), (failing, "NOTE")):
             if hits:
-                report.add(("R5", severity), severity, "controls at " + LABEL,
-                           "%d control%s under %dpx on the shorter side at %s, for example %s"
-                           % (len(hits), plural(len(hits)), HIT_FLOOR if severity == "WARNING" else MIN_HIT, LABEL,
-                              ", ".join("%s %s %dx%d" % (c.get("tag"), snippet(c.get("text")), *own_box(c)) for c in hits[:MAX_LOCATIONS])),
-                           "Add padding until the control is at least %dpx on its shorter side." % MIN_HIT, label)
+                report.add(
+                    ("R5", severity),
+                    severity,
+                    "controls at " + LABEL,
+                    "%d control%s under %dpx on the shorter side at %s, for example %s"
+                    % (
+                        len(hits),
+                        plural(len(hits)),
+                        HIT_FLOOR if severity == "WARNING" else MIN_HIT,
+                        LABEL,
+                        ", ".join(
+                            "%s %s %dx%d"
+                            % (c.get("tag"), snippet(c.get("text")), *own_box(c))
+                            for c in hits[:MAX_LOCATIONS]
+                        ),
+                    ),
+                    "Add padding until the control is at least %dpx on its shorter side."
+                    % MIN_HIT,
+                    label,
+                )
     groups, placeholder_only = {}, {}
     for c in shown:
-        if c.get("tag") not in ("input", "select", "textarea") or c.get("labelled", True) or c.get("ariaHidden") \
-                or (c.get("tag") == "input" and c.get("type") in EXEMPT_INPUT_TYPES) or is_search_field(c) \
-                or min(c.get("w") or 0, c.get("h") or 0) <= 1:
+        if (
+            c.get("tag") not in ("input", "select", "textarea")
+            or c.get("labelled", True)
+            or c.get("ariaHidden")
+            or (c.get("tag") == "input" and c.get("type") in EXEMPT_INPUT_TYPES)
+            or is_search_field(c)
+            or min(c.get("w") or 0, c.get("h") or 0) <= 1
+        ):
             continue
-        (placeholder_only if c.get("placeholder") else groups).setdefault((c.get("type"), c.get("name")), []).append(c)
+        (placeholder_only if c.get("placeholder") else groups).setdefault(
+            (c.get("type"), c.get("name")), []
+        ).append(c)
     for found, severity in ((groups, "WARNING"), (placeholder_only, "NOTE")):
         for (kind, name), members in found.items():
             first = members[0]
-            report.add(("R6", severity, kind, name), severity, "%s %s at %s" % (first.get("tag"), snippet(first.get("text") or kind or ""), LABEL),
-                       "%s%s: %s at %s (%d element%s)"
-                       % ("unlabelled field" if severity == "WARNING" else "placeholder-only field", " " + name if name else "",
-                          "no <label>, aria-label, aria-labelledby, title or placeholder" if severity == "WARNING"
-                          else "a placeholder stands in for the label", LABEL, len(members), plural(len(members))),
-                       "Add a visible <label for> naming what the field holds.", label)
+            report.add(
+                ("R6", severity, kind, name),
+                severity,
+                "%s %s at %s"
+                % (first.get("tag"), snippet(first.get("text") or kind or ""), LABEL),
+                "%s%s: %s at %s (%d element%s)"
+                % (
+                    "unlabelled field"
+                    if severity == "WARNING"
+                    else "placeholder-only field",
+                    " " + name if name else "",
+                    "no <label>, aria-label, aria-labelledby, title or placeholder"
+                    if severity == "WARNING"
+                    else "a placeholder stands in for the label",
+                    LABEL,
+                    len(members),
+                    plural(len(members)),
+                ),
+                "Add a visible <label for> naming what the field holds.",
+                label,
+            )
     dead = []
-    for c in seen:   # cdp.js marks an <a> with no href non-interactive, which is the case R10 reports
+    for c in seen:  # cdp.js marks an <a> with no href non-interactive, which is the case R10 reports
         if c.get("tag") != "a":
             continue
         href, text = c.get("href"), c.get("text")
         if href is None and not (text or c.get("ariaLabel")):
-            continue   # an anchor with no href, no text and no label is a named anchor or a script hook
+            continue  # an anchor with no href, no text and no label is a named anchor or a script hook
         href = (href or "").strip()
         if not href or href == "#" or href.startswith("javascript:"):
             dead.append((text, href))
     if dead:
-        report.add(("R10",), "NOTE", "links at " + LABEL,
-                   "%d link%s without a destination at %s, for example %s"
-                   % (len(dead), plural(len(dead)), LABEL, ", ".join("%s (href=%r)" % (snippet(t), h) for t, h in dead[:MAX_LOCATIONS])),
-                   "Point the link at its page, or make it a <button> if it acts in place.", label)
+        report.add(
+            ("R10",),
+            "NOTE",
+            "links at " + LABEL,
+            "%d link%s without a destination at %s, for example %s"
+            % (
+                len(dead),
+                plural(len(dead)),
+                LABEL,
+                ", ".join(
+                    "%s (href=%r)" % (snippet(t), h) for t, h in dead[:MAX_LOCATIONS]
+                ),
+            ),
+            "Point the link at its page, or make it a <button> if it acts in place.",
+            label,
+        )
     if routes and page_url:
         # A link of the same origin whose route no screen block of the plan names opens a view the build lacks.
         origin = urlsplit(page_url)[:2]
         stray = {}
         for c in seen:
-            if c.get("tag") != "a" or not c.get("url") or urlsplit(c["url"])[:2] != origin:
+            if (
+                c.get("tag") != "a"
+                or not c.get("url")
+                or urlsplit(c["url"])[:2] != origin
+            ):
                 continue
             route = _route_of_url(c["url"])[0]
             if not any(_route_matches(r, route, "") for r in routes):
                 stray.setdefault(route, c.get("text") or c.get("ariaLabel") or "")
         if stray:
-            report.add(("R10", "outside"), "WARNING", "links at " + LABEL,
-                       "%d link destination%s outside the plan's screens at %s, for example %s"
-                       % (len(stray), plural(len(stray)), LABEL,
-                          ", ".join("%s (%s)" % (snippet(t), r) for r, t in list(stray.items())[:MAX_LOCATIONS])),
-                       "Leave the link off the screen until its view is built, or name the object as plain text; "
-                       "list it in the hand-over (references/interaction.md, Controls that work).", label)
+            report.add(
+                ("R10", "outside"),
+                "WARNING",
+                "links at " + LABEL,
+                "%d link destination%s outside the plan's screens at %s, for example %s"
+                % (
+                    len(stray),
+                    plural(len(stray)),
+                    LABEL,
+                    ", ".join(
+                        "%s (%s)" % (snippet(t), r)
+                        for r, t in list(stray.items())[:MAX_LOCATIONS]
+                    ),
+                ),
+                "Leave the link off the screen until its view is built, or name the object as plain text; "
+                "list it in the hand-over (references/interaction.md, Controls that work).",
+                label,
+            )
 
 
-def check_dump(label, dump, tokens, report, job=None, brand=None, status_words=None, routes=None, window=None):
+def check_dump(
+    label,
+    dump,
+    tokens,
+    report,
+    job=None,
+    brand=None,
+    status_words=None,
+    routes=None,
+    window=None,
+):
     texts = dump.get("text", [])
     controls = dump.get("controls", [])
     viewport = (dump.get("viewport") or {}).get("width")
@@ -1870,10 +2845,15 @@ def check_dump(label, dump, tokens, report, job=None, brand=None, status_words=N
     # R11 viewport
     wanted = asked_width(label)
     if wanted is not None and viewport is not None and viewport != wanted:
-        report.add(("R11", label), "CRITICAL", "document at " + LABEL,
-                   "viewport %s reported where %s was asked for; every measurement below was taken at %s"
-                   % (viewport, wanted, viewport),
-                   "Rerun the capture; the page or the emulation did not honour the width.", label)
+        report.add(
+            ("R11", label),
+            "CRITICAL",
+            "document at " + LABEL,
+            "viewport %s reported where %s was asked for; every measurement below was taken at %s"
+            % (viewport, wanted, viewport),
+            "Rerun the capture; the page or the emulation did not honour the width.",
+            label,
+        )
 
     check_overflow(label, dump, report)
 
@@ -1892,7 +2872,9 @@ def check_dump(label, dump, tokens, report, job=None, brand=None, status_words=N
         bg_raw_parsed = bg
         # A translucent background is laid over the nearest opaque ancestor colour the dump recorded (R1);
         # R2 matches the raw value, so a tint of a token (the token at a low alpha) stays on-token.
-        base = parse_colour(el.get("backgroundBase")) if el.get("backgroundBase") else None
+        base = (
+            parse_colour(el.get("backgroundBase")) if el.get("backgroundBase") else None
+        )
         if bg and bg[3] < 1 and base:
             bg = composite(bg, base)
         for raw, parsed in ((el.get("color"), fg), (el.get("background"), bg)):
@@ -1912,8 +2894,15 @@ def check_dump(label, dump, tokens, report, job=None, brand=None, status_words=N
                 needed = 3.0 if is_large(size, weight) else 4.5
                 if ratio < needed:
                     # one finding per pair of colours, ground, opacity and threshold; its severity follows the lowest ratio
-                    key = (el.get("color"), el.get("background"), el.get("opacity"), needed)
-                    entry = seen_contrast.setdefault(key, {"ratio": ratio, "size": size, "running": 9.0, "locs": []})
+                    key = (
+                        el.get("color"),
+                        el.get("background"),
+                        el.get("opacity"),
+                        needed,
+                    )
+                    entry = seen_contrast.setdefault(
+                        key, {"ratio": ratio, "size": size, "running": 9.0, "locs": []}
+                    )
                     letters = sum(ch.isalnum() for ch in text)
                     if letters >= RUNNING_CHARS and not is_large(size, weight):
                         entry["running"] = min(entry["running"], ratio)
@@ -1921,24 +2910,47 @@ def check_dump(label, dump, tokens, report, job=None, brand=None, status_words=N
                         entry["ratio"], entry["size"] = ratio, size
                     entry["locs"].append(location(el))
         if tokens:
-            for raw, parsed, kind in ((el.get("color"), fg, "colour"), (el.get("background"), bg_raw_parsed, "background")):
-                if parsed is None or parsed[3] == 0 or (fallback and kind == "background"):
+            for raw, parsed, kind in (
+                (el.get("color"), fg, "colour"),
+                (el.get("background"), bg_raw_parsed, "background"),
+            ):
+                if (
+                    parsed is None
+                    or parsed[3] == 0
+                    or (fallback and kind == "background")
+                ):
                     continue
                 if token_name(parsed, tokens) is None:
                     seen_off_token.setdefault((kind, raw), []).append(location(el))
         if not drawn:
             continue
         # Ellipsis and a line clamp shorten text on purpose; only text cut off with no sign of it is clipped.
-        if el.get("clipped") and text and not el.get("truncated") and float(el.get("colorAlpha", 1) or 0) > TRANSPARENT_ALPHA:
-            report.add(("R4", selector(el), text), "WARNING", location(el),
-                       "clipped text: scrollWidth exceeds clientWidth at " + LABEL,
-                       "Let the text wrap, or widen the container.", label)
+        if (
+            el.get("clipped")
+            and text
+            and not el.get("truncated")
+            and float(el.get("colorAlpha", 1) or 0) > TRANSPARENT_ALPHA
+        ):
+            report.add(
+                ("R4", selector(el), text),
+                "WARNING",
+                location(el),
+                "clipped text: scrollWidth exceeds clientWidth at " + LABEL,
+                "Let the text wrap, or widen the container.",
+                label,
+            )
         run = text.strip()
         if size and run:
             visible = re.sub(r"\s+", "", run)
-            latin_short = size >= MIN_TEXT_LATIN_PX and len(visible) <= LATIN_SHORT_MAX and not CJK.search(run)
+            latin_short = (
+                size >= MIN_TEXT_LATIN_PX
+                and len(visible) <= LATIN_SHORT_MAX
+                and not CJK.search(run)
+            )
             if size < MIN_TEXT_PX and not latin_short:
-                seen_small.setdefault(("CRITICAL", el.get("fontSize")), []).append(location(el))
+                seen_small.setdefault(("CRITICAL", el.get("fontSize")), []).append(
+                    location(el)
+                )
 
     for (fg_raw, bg_raw, opacity, needed), entry in seen_contrast.items():
         if entry["ratio"] < CONTRAST_CRITICAL:
@@ -1948,21 +2960,37 @@ def check_dump(label, dump, tokens, report, job=None, brand=None, status_words=N
         else:
             severity = "NOTE"
         n = len(entry["locs"])
-        report.add(("R1", fg_raw, bg_raw, opacity, needed), severity, "; ".join(entry["locs"][:MAX_LOCATIONS]),
-                   "contrast %.2f:1 %s on %s at %gpx (needs %.1f:1; %d element%s)"
-                   % (entry["ratio"], fg_raw, bg_raw, entry["size"], needed, n, plural(n)),
-                   "Darken the text or lighten the background until the pair reaches %.1f:1." % needed, label)
+        report.add(
+            ("R1", fg_raw, bg_raw, opacity, needed),
+            severity,
+            "; ".join(entry["locs"][:MAX_LOCATIONS]),
+            "contrast %.2f:1 %s on %s at %gpx (needs %.1f:1; %d element%s)"
+            % (entry["ratio"], fg_raw, bg_raw, entry["size"], needed, n, plural(n)),
+            "Darken the text or lighten the background until the pair reaches %.1f:1."
+            % needed,
+            label,
+        )
     for (kind, raw), locs in seen_off_token.items():
         n = len(locs)
-        report.add(("R2", kind, raw), "WARNING", "; ".join(locs[:MAX_LOCATIONS]),
-                   "off-token %s %s at %s (%d element%s); no entry in tokens.json color or color_dark matches it"
-                   % (kind, raw, LABEL, n, plural(n)),
-                   "Replace the literal with the theme.css variable that carries the intended token.", label)
+        report.add(
+            ("R2", kind, raw),
+            "WARNING",
+            "; ".join(locs[:MAX_LOCATIONS]),
+            "off-token %s %s at %s (%d element%s); no entry in tokens.json color or color_dark matches it"
+            % (kind, raw, LABEL, n, plural(n)),
+            "Replace the literal with the theme.css variable that carries the intended token.",
+            label,
+        )
     for (severity, raw), locs in seen_small.items():
         n = len(locs)
-        report.add(("R7", severity, raw), severity, "; ".join(locs[:MAX_LOCATIONS]),
-                   "font size %s at %s (%d element%s)" % (raw, LABEL, n, plural(n)),
-                   "Raise the size to 14px (12px only for a Latin-only run of at most 24 characters), or delete the run.", label)
+        report.add(
+            ("R7", severity, raw),
+            severity,
+            "; ".join(locs[:MAX_LOCATIONS]),
+            "font size %s at %s (%d element%s)" % (raw, LABEL, n, plural(n)),
+            "Raise the size to 14px (12px only for a Latin-only run of at most 24 characters), or delete the run.",
+            label,
+        )
 
     check_controls(label, controls, report, routes, dump.get("url"))
 
@@ -1980,12 +3008,23 @@ def check_dump(label, dump, tokens, report, job=None, brand=None, status_words=N
     check_impeccable(label, dump, texts, reading_hits, report)
     check_patterns(label, dump, report, status_words)
 
-    report.scope.append("%s: %d text elements (%d not rendered, %d skipped for an unpainted background), %d controls, %d headings, viewport %s"
-                        % (label, len(texts), skipped_unrendered, skipped_fallback, dump.get("controlsTotal", len(controls)),
-                           len(dump.get("headings") or []), viewport))
+    report.scope.append(
+        "%s: %d text elements (%d not rendered, %d skipped for an unpainted background), %d controls, %d headings, viewport %s"
+        % (
+            label,
+            len(texts),
+            skipped_unrendered,
+            skipped_fallback,
+            dump.get("controlsTotal", len(controls)),
+            len(dump.get("headings") or []),
+            viewport,
+        )
+    )
 
 
-NUMBER_CELL = re.compile(r"^[-+]?[¥$€£]?\s*[-+]?\d[\d,]*(?:\.\d+)?\s*(?:円|%|％|件|個|人|名|点|pt)?$")
+NUMBER_CELL = re.compile(
+    r"^[-+]?[¥$€£]?\s*[-+]?\d[\d,]*(?:\.\d+)?\s*(?:円|%|％|件|個|人|名|点|pt)?$"
+)
 PLACEHOLDER_CELL = {"-", "—", "–", "－", "ー", "x", "×", "✕", "N/A", "n/a", "NA"}
 
 
@@ -2005,7 +3044,11 @@ def check_patterns(label, dump, report, status_words=None):
         by_id.setdefault(p.get("id"), []).append(p)
     index_of = {id(p): i for i, p in enumerate(patterns)}
     # A collection that shows its empty state holds no item, so only its heading stays required (R46).
-    showing_empty = {p.get("outer") for p in patterns if p.get("id") == "state.empty" and p.get("outer") is not None}
+    showing_empty = {
+        p.get("outer")
+        for p in patterns
+        if p.get("id") == "state.empty" and p.get("outer") is not None
+    }
     for pid, items in by_id.items():
         spec = library.get(pid)
         if not spec:
@@ -2013,16 +3056,32 @@ def check_patterns(label, dump, report, status_words=None):
         emphasis = [s["id"] for s in spec["slots"] if s.get("emphasis") == 1]
         # R42 compares the emphasis slot with the slots that carry the item's data, not with a heading or a control
         # a price may outweigh a title (a product's header): it is compared only where it is the emphasis slot itself
-        peers = {s["id"] for s in spec["slots"]
-                 if s["takes"] in pattern_library.OBJECT_TAKES + ("measure", "comparison", "text") and s["takes"] != "price"}
+        peers = {
+            s["id"]
+            for s in spec["slots"]
+            if s["takes"]
+            in pattern_library.OBJECT_TAKES + ("measure", "comparison", "text")
+            and s["takes"] != "price"
+        }
         required = [s["id"] for s in spec["slots"] if s.get("required")]
         weak, empty, missing = [], {}, {}
         for p in items:
             slots = [s for s in p.get("slots", []) if not s.get("hidden")]
             # R42 the emphasis slot is the strongest text of the item
             for sid in emphasis:
-                top = [s for s in slots if s.get("slot") == sid and not s.get("empty") and has_text(s)]
-                rest = [s for s in slots if s.get("slot") != sid and s.get("slot") in peers and not s.get("empty") and has_text(s)]
+                top = [
+                    s
+                    for s in slots
+                    if s.get("slot") == sid and not s.get("empty") and has_text(s)
+                ]
+                rest = [
+                    s
+                    for s in slots
+                    if s.get("slot") != sid
+                    and s.get("slot") in peers
+                    and not s.get("empty")
+                    and has_text(s)
+                ]
                 if top and rest:
                     t = max((s["fontSize"], s["fontWeight"]) for s in top)
                     over = [s for s in rest if (s["fontSize"], s["fontWeight"]) > t]
@@ -2039,18 +3098,47 @@ def check_patterns(label, dump, report, status_words=None):
                     empty.setdefault(sid, []).append(p)
         if weak:
             p, sid, other, t = weak[0]
-            report.add(("R42", pid), "WARNING", "%s at %s" % (pid, LABEL),
-                       "in %d of %d `%s` items the `%s` slot (%.0fpx/%s) is outweighed by `%s` (%.0fpx/%s) at %s"
-                       % (len(weak), len(items), pid, sid, t[0], t[1], other.get("slot"), other["fontSize"], other["fontWeight"], LABEL),
-                       "Make the %s the strongest text of the item: the larger size, or the same size at the heavier weight." % sid, label)
+            report.add(
+                ("R42", pid),
+                "WARNING",
+                "%s at %s" % (pid, LABEL),
+                "in %d of %d `%s` items the `%s` slot (%.0fpx/%s) is outweighed by `%s` (%.0fpx/%s) at %s"
+                % (
+                    len(weak),
+                    len(items),
+                    pid,
+                    sid,
+                    t[0],
+                    t[1],
+                    other.get("slot"),
+                    other["fontSize"],
+                    other["fontWeight"],
+                    LABEL,
+                ),
+                "Make the %s the strongest text of the item: the larger size, or the same size at the heavier weight."
+                % sid,
+                label,
+            )
         for sid, ps in sorted(missing.items()):
-            report.add(("R46", pid, sid, "missing"), "WARNING", "%s at %s" % (pid, LABEL),
-                       "%d of %d `%s` items render no `%s` slot at %s" % (len(ps), len(items), pid, sid, LABEL),
-                       "Render the slot the pattern requires, or change the section in the brief and run resolve.py.", label)
+            report.add(
+                ("R46", pid, sid, "missing"),
+                "WARNING",
+                "%s at %s" % (pid, LABEL),
+                "%d of %d `%s` items render no `%s` slot at %s"
+                % (len(ps), len(items), pid, sid, LABEL),
+                "Render the slot the pattern requires, or change the section in the brief and run resolve.py.",
+                label,
+            )
         for sid, ps in sorted(empty.items()):
-            report.add(("R46", pid, sid), "WARNING", "%s at %s" % (pid, LABEL),
-                       "%d of %d `%s` items render the required `%s` slot empty at %s" % (len(ps), len(items), pid, sid, LABEL),
-                       "Fill the slot from the record, or leave the item out until the record holds it.", label)
+            report.add(
+                ("R46", pid, sid),
+                "WARNING",
+                "%s at %s" % (pid, LABEL),
+                "%d of %d `%s` items render the required `%s` slot empty at %s"
+                % (len(ps), len(items), pid, sid, LABEL),
+                "Fill the slot from the record, or leave the item out until the record holds it.",
+                label,
+            )
         # R43 same fields across the items of one collection
         if spec.get("kind") in pattern_library.ITEM_KINDS:
             groups = {}
@@ -2059,55 +3147,129 @@ def check_patterns(label, dump, report, status_words=None):
             for group, members in groups.items():
                 if len(members) < 2:
                     continue
-                sets = [frozenset(s["field"] for s in m.get("slots", []) if s.get("field") and not s.get("hidden")) for m in members]
+                sets = [
+                    frozenset(
+                        s["field"]
+                        for s in m.get("slots", [])
+                        if s.get("field") and not s.get("hidden")
+                    )
+                    for m in members
+                ]
                 common = max(set(sets), key=sets.count)
                 odd = [m for m, fs in zip(members, sets) if fs != common]
                 if odd:
-                    diff = sorted(set().union(*sets) - set.intersection(*[set(x) for x in sets]))
-                    report.add(("R43", pid, group), "WARNING", "%s at %s" % (pid, LABEL),
-                               "%d of %d `%s` items under one parent show a different set of fields (%s) at %s"
-                               % (len(odd), len(members), pid, ", ".join(diff[:4]) or "order", LABEL),
-                               "Show the same fields on every item; an item without a value keeps the slot, blank.", label)
+                    diff = sorted(
+                        set().union(*sets) - set.intersection(*[set(x) for x in sets])
+                    )
+                    report.add(
+                        ("R43", pid, group),
+                        "WARNING",
+                        "%s at %s" % (pid, LABEL),
+                        "%d of %d `%s` items under one parent show a different set of fields (%s) at %s"
+                        % (
+                            len(odd),
+                            len(members),
+                            pid,
+                            ", ".join(diff[:4]) or "order",
+                            LABEL,
+                        ),
+                        "Show the same fields on every item; an item without a value keeps the slot, blank.",
+                        label,
+                    )
         if spec.get("kind") == "collection-table":
             # R44 numbers aligned to the end with tabular figures; R45 placeholder cells
             bad = []
             for p in items:
                 for s in p.get("slots", []):
-                    if s.get("slot") in ("property", "price") and NUMBER_CELL.match(s.get("text") or ""):
+                    if s.get("slot") in ("property", "price") and NUMBER_CELL.match(
+                        s.get("text") or ""
+                    ):
                         aligned = s.get("textAlign") in ("right", "end")
                         tabular = "tabular-nums" in (s.get("numeric") or "")
                         if not (aligned and tabular):
                             bad.append((s, aligned, tabular))
             if bad:
                 fields = sorted({b[0].get("field") or b[0].get("slot") for b in bad})
-                report.add(("R44", pid), "WARNING", "%s at %s" % (pid, LABEL),
-                           "%d number cells (%s) %s at %s" % (len(bad), ", ".join(fields[:4]),
-                           "not aligned to the end" if not all(b[1] for b in bad) else "without tabular-nums", LABEL),
-                           "Align number columns to the end and set font-variant-numeric: tabular-nums (text-right tabular-nums).", label)
-            cells = [c for p in items for c in p.get("shortCells", []) if c in PLACEHOLDER_CELL]
+                report.add(
+                    ("R44", pid),
+                    "WARNING",
+                    "%s at %s" % (pid, LABEL),
+                    "%d number cells (%s) %s at %s"
+                    % (
+                        len(bad),
+                        ", ".join(fields[:4]),
+                        "not aligned to the end"
+                        if not all(b[1] for b in bad)
+                        else "without tabular-nums",
+                        LABEL,
+                    ),
+                    "Align number columns to the end and set font-variant-numeric: tabular-nums (text-right tabular-nums).",
+                    label,
+                )
+            cells = [
+                c
+                for p in items
+                for c in p.get("shortCells", [])
+                if c in PLACEHOLDER_CELL
+            ]
             if cells:
-                report.add(("R45", pid), "WARNING", "%s at %s" % (pid, LABEL),
-                           "%d cells hold only %s at %s" % (len(cells), " ".join(sorted(set(cells))), LABEL),
-                           "Leave a cell without a value blank; keep a dash only for a field that cannot take a value.", label)
+                report.add(
+                    ("R45", pid),
+                    "WARNING",
+                    "%s at %s" % (pid, LABEL),
+                    "%d cells hold only %s at %s"
+                    % (len(cells), " ".join(sorted(set(cells))), LABEL),
+                    "Leave a cell without a value blank; keep a dash only for a field that cannot take a value.",
+                    label,
+                )
     # R48 a status badge outside voice.status
     if status_words:
-        off = sorted({s.get("text") for p in by_id.get("status.badge", []) for s in p.get("slots", [])
-                      if s.get("slot") == "label" and s.get("text") and s["text"] not in status_words})
+        off = sorted(
+            {
+                s.get("text")
+                for p in by_id.get("status.badge", [])
+                for s in p.get("slots", [])
+                if s.get("slot") == "label"
+                and s.get("text")
+                and s["text"] not in status_words
+            }
+        )
         if off:
-            report.add(("R48",), "WARNING", "status.badge at %s" % LABEL,
-                       "%d status words outside voice.status (%s) at %s" % (len(off), ", ".join(snippet(t) for t in off[:4]), LABEL),
-                       "Show the state with a word from voice.status, or add the word to the object's list there.", label)
+            report.add(
+                ("R48",),
+                "WARNING",
+                "status.badge at %s" % LABEL,
+                "%d status words outside voice.status (%s) at %s"
+                % (len(off), ", ".join(snippet(t) for t in off[:4]), LABEL),
+                "Show the state with a word from voice.status, or add the word to the object's list there.",
+                label,
+            )
     # R47 an enclosure outside every pattern
-    stray = [b for b in dump.get("boxes", []) if not b.get("inPattern") and not b.get("hasField") and not b.get("hasChart") and not b.get("hasPattern")
-             and (b.get("rect") or {}).get("w", 0) >= 120 and (b.get("rect") or {}).get("h", 0) >= 48]
+    stray = [
+        b
+        for b in dump.get("boxes", [])
+        if not b.get("inPattern")
+        and not b.get("hasField")
+        and not b.get("hasChart")
+        and not b.get("hasPattern")
+        and (b.get("rect") or {}).get("w", 0) >= 120
+        and (b.get("rect") or {}).get("h", 0) >= 48
+    ]
     if stray:
-        report.add(("R47",), "WARNING", "; ".join(box_location(b) for b in stray[:MAX_LOCATIONS]),
-                   "%d enclosures carry no pattern at %s" % (len(stray), LABEL),
-                   "Give each container the pattern its section resolves to (data-pattern), or drop the enclosure "
-                   "and group by distance (references/composition.md).", label)
+        report.add(
+            ("R47",),
+            "WARNING",
+            "; ".join(box_location(b) for b in stray[:MAX_LOCATIONS]),
+            "%d enclosures carry no pattern at %s" % (len(stray), LABEL),
+            "Give each container the pattern its section resolves to (data-pattern), or drop the enclosure "
+            "and group by distance (references/composition.md).",
+            label,
+        )
 
 
-MESSAGE_TOLERANCE_MS = 500   # R51: a toast library takes a moment to unmount after its time
+MESSAGE_TOLERANCE_MS = (
+    500  # R51: a toast library takes a moment to unmount after its time
+)
 
 
 def read_plan_conventions(path):
@@ -2131,59 +3293,121 @@ def check_conventions(label, dump, conv, report):
     enter = probes.get("enter")
     if conv.get("keys.enter") == "next-field" and enter and enter.get("fields", 0) >= 2:
         if enter.get("submitted") or enter.get("to") != 1 or enter.get("back") != 0:
-            did = ("submitted the form" if enter.get("submitted") else "left the focus on the first field" if enter.get("to") == 0
-                   else "moved the focus to field %s" % enter.get("to") if enter.get("to") != 1
-                   else "moved on, and Shift+Enter did not move back")
-            report.add(("R49",), "WARNING", "the entry form at %s" % LABEL,
-                       "Enter in the first of %d fields %s at %s; the Conventions section gives keys.enter next-field"
-                       % (enter["fields"], did, LABEL),
-                       "Move the focus with useEnterKeys of the kit's lib/keys (references/profiles.md), and keep data-enter on the form.", label)
+            did = (
+                "submitted the form"
+                if enter.get("submitted")
+                else "left the focus on the first field"
+                if enter.get("to") == 0
+                else "moved the focus to field %s" % enter.get("to")
+                if enter.get("to") != 1
+                else "moved on, and Shift+Enter did not move back"
+            )
+            report.add(
+                ("R49",),
+                "WARNING",
+                "the entry form at %s" % LABEL,
+                "Enter in the first of %d fields %s at %s; the Conventions section gives keys.enter next-field"
+                % (enter["fields"], did, LABEL),
+                "Move the focus with useEnterKeys of the kit's lib/keys (references/profiles.md), and keep data-enter on the form.",
+                label,
+            )
     if "keys" in probes:
-        wanted = profile_conventions.parse_keys(conv.get("keys.function")) + profile_conventions.parse_keys(conv.get("keys.shortcuts"))
+        wanted = profile_conventions.parse_keys(
+            conv.get("keys.function")
+        ) + profile_conventions.parse_keys(conv.get("keys.shortcuts"))
         if conv.get("keys.display") == "none":
             wanted = profile_conventions.parse_keys(conv.get("keys.shortcuts"))
         found = {k.get("key"): k for k in probes["keys"]}
         # The registering key on a page that holds an entry form. A key whose operation the screen lacks is left out of the build.
-        missing = [k for k, _, action in wanted if k not in found and action == "register" and enter and enter.get("fields", 0) >= 1]
-        idle = [k for k, _, _ in wanted if k in found and not found[k].get("ran") and not found[k].get("disabled")]
+        missing = [
+            k
+            for k, _, action in wanted
+            if k not in found
+            and action == "register"
+            and enter
+            and enter.get("fields", 0) >= 1
+        ]
+        idle = [
+            k
+            for k, _, _ in wanted
+            if k in found and not found[k].get("ran") and not found[k].get("disabled")
+        ]
         if missing or idle:
-            parts = (["no control carries %s" % ", ".join(missing)] if missing else []) + \
-                    (["%s did not run its control" % ", ".join(idle)] if idle else [])
-            report.add(("R50",), "WARNING", "the keys at %s" % LABEL,
-                       "%s at %s; the Conventions section lists %s" % ("; ".join(parts), LABEL, ", ".join(k for k, _, _ in wanted)),
-                       "Give each key its button with data-key (FunctionKey of the kit) and call useKeyButtons once in the screen.", label)
+            parts = (
+                ["no control carries %s" % ", ".join(missing)] if missing else []
+            ) + (["%s did not run its control" % ", ".join(idle)] if idle else [])
+            report.add(
+                ("R50",),
+                "WARNING",
+                "the keys at %s" % LABEL,
+                "%s at %s; the Conventions section lists %s"
+                % ("; ".join(parts), LABEL, ", ".join(k for k, _, _ in wanted)),
+                "Give each key its button with data-key (FunctionKey of the kit) and call useKeyButtons once in the screen.",
+                label,
+            )
     expected = conv.get("messages.duration_ms")
     for m in probes.get("messages") or []:
-        if m.get("type", "result") != "result":   # an error summary follows messages.error, which no probe times
+        if (
+            m.get("type", "result") != "result"
+        ):  # an error summary follows messages.error, which no probe times
             continue
         problem = None
         if conv.get("messages.result") == "new-entry":
             problem = "is shown, and messages.result is new-entry: the form empties and no message shows"
-        elif conv.get("messages.result") in ("toast", "bar", "near-control") and m.get("kind") != conv["messages.result"]:
-            problem = "is shown as %s, and messages.result is %s" % (m.get("kind") or "an unnamed form", conv["messages.result"])
+        elif (
+            conv.get("messages.result") in ("toast", "bar", "near-control")
+            and m.get("kind") != conv["messages.result"]
+        ):
+            problem = "is shown as %s, and messages.result is %s" % (
+                m.get("kind") or "an unnamed form",
+                conv["messages.result"],
+            )
         elif expected == profile_conventions.UNTIL_CLOSED:
             if m.get("shownMs") is not None:
-                problem = "closed by itself after %d ms, and messages.duration_ms is until-closed" % m["shownMs"]
+                problem = (
+                    "closed by itself after %d ms, and messages.duration_ms is until-closed"
+                    % m["shownMs"]
+                )
         elif expected and expected.isdigit():
             if m.get("shownMs") is None:
                 if m.get("waitedMs", 0) > int(expected) + MESSAGE_TOLERANCE_MS:
-                    problem = "was still shown after %d ms, and messages.duration_ms is %s" % (m["waitedMs"], expected)
+                    problem = (
+                        "was still shown after %d ms, and messages.duration_ms is %s"
+                        % (m["waitedMs"], expected)
+                    )
             elif abs(m["shownMs"] - int(expected)) > MESSAGE_TOLERANCE_MS:
-                problem = "stayed %d ms, and messages.duration_ms is %s" % (m["shownMs"], expected)
+                problem = "stayed %d ms, and messages.duration_ms is %s" % (
+                    m["shownMs"],
+                    expected,
+                )
         if problem:
-            report.add(("R51", m.get("text")), "WARNING", "the message %s at %s" % (snippet(m.get("text") or ""), LABEL),
-                       "the message %s at %s" % (problem, LABEL),
-                       "Show the result through useMessages of the kit's components/message-bar with the values of the Conventions section.", label)
+            report.add(
+                ("R51", m.get("text")),
+                "WARNING",
+                "the message %s at %s" % (snippet(m.get("text") or ""), LABEL),
+                "the message %s at %s" % (problem, LABEL),
+                "Show the result through useMessages of the kit's components/message-bar with the values of the Conventions section.",
+                label,
+            )
 
 
 # R52 to R55: the desktop window (references/desktop.md)
-WINDOW_HEIGHT_ROWS = {"title row height": "title-row", "tab row height": "tab-row", "command area height": "command-area",
-                      "status bar height": "status-bar"}
-WINDOW_HEIGHT_DEFAULT = {"title-row": 48, "tab-row": 36, "command-area": 112, "status-bar": 28}
-WINDOW_HEIGHT_TOLERANCE = 1   # R53, px
+WINDOW_HEIGHT_ROWS = {
+    "title row height": "title-row",
+    "tab row height": "tab-row",
+    "command area height": "command-area",
+    "status bar height": "status-bar",
+}
+WINDOW_HEIGHT_DEFAULT = {
+    "title-row": 48,
+    "tab-row": 36,
+    "command-area": 112,
+    "status-bar": 28,
+}
+WINDOW_HEIGHT_TOLERANCE = 1  # R53, px
 WINDOW_DOC_MIN_DEFAULT = 200  # R53: the document area's minimum width
 SURFACE = re.compile(r"^\s*-\s*(?i:Surface):\s*(\w+)", re.M)
-KEY_PROBE_CAP = 8             # R54: keys named in one finding
+KEY_PROBE_CAP = 8  # R54: keys named in one finding
 
 
 def read_plan_surface(path):
@@ -2192,7 +3416,12 @@ def read_plan_surface(path):
 
 
 def load_surface(path):
-    return str((json.loads(Path(path).read_text(encoding="utf-8")).get("meta") or {}).get("surface") or "").lower()
+    return str(
+        (json.loads(Path(path).read_text(encoding="utf-8")).get("meta") or {}).get(
+            "surface"
+        )
+        or ""
+    ).lower()
 
 
 def window_title_regex(pattern):
@@ -2203,7 +3432,12 @@ def window_title_regex(pattern):
 def read_plan_window(path):
     """The `## Window` table of the plan: {"minimum": (w, h) or None, "title": text or None, "doc_min": px, "heights": {region: px}}.
     A row the plan leaves out takes the value of references/desktop.md."""
-    window = {"minimum": None, "title": None, "doc_min": WINDOW_DOC_MIN_DEFAULT, "heights": dict(WINDOW_HEIGHT_DEFAULT)}
+    window = {
+        "minimum": None,
+        "title": None,
+        "doc_min": WINDOW_DOC_MIN_DEFAULT,
+        "heights": dict(WINDOW_HEIGHT_DEFAULT),
+    }
     if not path:
         return window
     inside = False
@@ -2234,9 +3468,14 @@ def read_plan_window(path):
 def check_window(label, dump, window, report):
     """R52 to R55: the rendered desktop window against `## Window`, and its probes of the commands and the key tips."""
     if dump.get("rootScrolls"):
-        report.add(("R52",), "CRITICAL", "document element at " + LABEL,
-                   "the document element scrolls at %s: the window scrolls as a whole" % LABEL,
-                   "Give the window height: 100% with overflow hidden, and let the document area, the panes and the file view scroll inside themselves.", label)
+        report.add(
+            ("R52",),
+            "CRITICAL",
+            "document element at " + LABEL,
+            "the document element scrolls at %s: the window scrolls as a whole" % LABEL,
+            "Give the window height: 100% with overflow hidden, and let the document area, the panes and the file view scroll inside themselves.",
+            label,
+        )
     regions = {}
     for r in dump.get("regions") or []:
         regions.setdefault(r.get("region"), r.get("rect") or {})
@@ -2245,42 +3484,94 @@ def check_window(label, dump, window, report):
         if rect is None or (region == "command-area" and not rect.get("h")):
             continue
         if abs((rect.get("h") or 0) - wanted) > WINDOW_HEIGHT_TOLERANCE:
-            report.add(("R53", region), "CRITICAL", "region %s at %s" % (region, LABEL),
-                       "the %s is %dpx high at %s; ## Window gives %dpx" % (region, rect.get("h") or 0, LABEL, wanted),
-                       "Set the region to %dpx, the height ## Window gives it." % wanted, label)
+            report.add(
+                ("R53", region),
+                "CRITICAL",
+                "region %s at %s" % (region, LABEL),
+                "the %s is %dpx high at %s; ## Window gives %dpx"
+                % (region, rect.get("h") or 0, LABEL, wanted),
+                "Set the region to %dpx, the height ## Window gives it." % wanted,
+                label,
+            )
     viewport = dump.get("viewport") or {}
-    size = (viewport.get("width", viewport.get("w")), viewport.get("height", viewport.get("h")))
+    size = (
+        viewport.get("width", viewport.get("w")),
+        viewport.get("height", viewport.get("h")),
+    )
     document = regions.get("document")
-    if window["minimum"] and size == window["minimum"] and document is not None and (document.get("w") or 0) < window["doc_min"]:
-        report.add(("R53", "document"), "CRITICAL", "region document at " + LABEL,
-                   "the document area is %dpx wide at the minimum size %dx%d; ## Window gives it a minimum of %dpx"
-                   % (document.get("w") or 0, size[0], size[1], window["doc_min"]),
-                   "Stop the pane's drag, or close the right pane first and then the left, before the document gets narrower than %dpx." % window["doc_min"], label)
+    if (
+        window["minimum"]
+        and size == window["minimum"]
+        and document is not None
+        and (document.get("w") or 0) < window["doc_min"]
+    ):
+        report.add(
+            ("R53", "document"),
+            "CRITICAL",
+            "region document at " + LABEL,
+            "the document area is %dpx wide at the minimum size %dx%d; ## Window gives it a minimum of %dpx"
+            % (document.get("w") or 0, size[0], size[1], window["doc_min"]),
+            "Stop the pane's drag, or close the right pane first and then the left, before the document gets narrower than %dpx."
+            % window["doc_min"],
+            label,
+        )
     commands = (dump.get("probes") or {}).get("commands")
     if not commands:
         return
-    idle = [k for k in commands.get("keys") or [] if k.get("id") not in (k.get("ran") or [])]
+    idle = [
+        k for k in commands.get("keys") or [] if k.get("id") not in (k.get("ran") or [])
+    ]
     if idle:
-        names = ", ".join("%s (%s)" % (k.get("key"), k.get("id")) for k in idle[:KEY_PROBE_CAP]) + (" and more" if len(idle) > KEY_PROBE_CAP else "")
-        report.add(("R54",), "CRITICAL", "the keys at " + LABEL,
-                   "%d key%s did not run the command of its control at %s: %s" % (len(idle), plural(len(idle)), LABEL, names),
-                   "Handle the key in the command table's keydown handler, and dispatch product-ui:command with the command's id when it runs.", label)
+        names = ", ".join(
+            "%s (%s)" % (k.get("key"), k.get("id")) for k in idle[:KEY_PROBE_CAP]
+        ) + (" and more" if len(idle) > KEY_PROBE_CAP else "")
+        report.add(
+            ("R54",),
+            "CRITICAL",
+            "the keys at " + LABEL,
+            "%d key%s did not run the command of its control at %s: %s"
+            % (len(idle), plural(len(idle)), LABEL, names),
+            "Handle the key in the command table's keydown handler, and dispatch product-ui:command with the command's id when it runs.",
+            label,
+        )
     tips = commands.get("keytips")
     if tips is None:
         return
     if not tips.get("shown"):
-        report.add(("R55", "none"), "CRITICAL", "key tips at " + LABEL,
-                   "Alt showed no element with data-keytip at %s" % LABEL,
-                   "Show the key tips on Alt (or F10), each as an element with data-keytip holding its letters.", label)
+        report.add(
+            ("R55", "none"),
+            "CRITICAL",
+            "key tips at " + LABEL,
+            "Alt showed no element with data-keytip at %s" % LABEL,
+            "Show the key tips on Alt (or F10), each as an element with data-keytip holding its letters.",
+            label,
+        )
     elif tips.get("tab") and tips.get("tabShown") == 0:
-        report.add(("R55", "tab"), "CRITICAL", "key tips at " + LABEL,
-                   "the key tip %s of a tab showed no key tip of the tab's commands at %s" % (tips["tab"], LABEL),
-                   "Show the key tips of the selected tab's commands, each as an element with data-keytip, when its tab's letter is pressed.", label)
+        report.add(
+            ("R55", "tab"),
+            "CRITICAL",
+            "key tips at " + LABEL,
+            "the key tip %s of a tab showed no key tip of the tab's commands at %s"
+            % (tips["tab"], LABEL),
+            "Show the key tips of the selected tab's commands, each as an element with data-keytip, when its tab's letter is pressed.",
+            label,
+        )
     elif tips.get("remaining"):
-        report.add(("R55", "left"), "CRITICAL", "key tips at " + LABEL,
-                   "%d key tip%s still showed after %d Esc press%s at %s" % (tips["remaining"], plural(tips["remaining"]), tips.get("escapes") or 0,
-                                                                            "" if tips.get("escapes") == 1 else "es", LABEL),
-                   "Hide the key tips on Esc and return the focus to the document.", label)
+        report.add(
+            ("R55", "left"),
+            "CRITICAL",
+            "key tips at " + LABEL,
+            "%d key tip%s still showed after %d Esc press%s at %s"
+            % (
+                tips["remaining"],
+                plural(tips["remaining"]),
+                tips.get("escapes") or 0,
+                "" if tips.get("escapes") == 1 else "es",
+                LABEL,
+            ),
+            "Hide the key tips on Esc and return the focus to the document.",
+            label,
+        )
 
 
 def check_console(label, lines, report):
@@ -2288,15 +3579,20 @@ def check_console(label, lines, report):
         if not line.startswith("CONSOLE_ERRORS"):
             continue
         try:
-            entries = json.loads(line[len("CONSOLE_ERRORS"):].strip())
+            entries = json.loads(line[len("CONSOLE_ERRORS") :].strip())
         except ValueError:
             entries = [line]
         for entry in entries:
             kind, _, message = entry.partition(":")
             severity = {"exception": "CRITICAL", "error": "WARNING"}.get(kind, "NOTE")
-            report.add(("R9", entry), severity, "console at " + LABEL,
-                       "console %s: %s" % (kind, message.strip()[:160]),
-                       "Fix the page code the message names; a message from a library or the browser is an accepted pattern.", label)
+            report.add(
+                ("R9", entry),
+                severity,
+                "console at " + LABEL,
+                "console %s: %s" % (kind, message.strip()[:160]),
+                "Fix the page code the message names; a message from a library or the browser is an accepted pattern.",
+                label,
+            )
 
 
 def read_plan_brand_area(path):
@@ -2315,13 +3611,19 @@ def load_status_words(path):
     """The state words of voice.status in tokens.json, as one set (R48)."""
     voice = json.loads(Path(path).read_text(encoding="utf-8")).get("voice") or {}
     status = voice.get("status") or {}
-    return {w.strip() for words in status.values() if isinstance(words, list) for w in words if isinstance(w, str)}
+    return {
+        w.strip()
+        for words in status.values()
+        if isinstance(words, list)
+        for w in words
+        if isinstance(w, str)
+    }
 
 
 def label_of(path, prefix=""):
     stem = Path(path).stem
     if prefix and stem.startswith(prefix):
-        stem = stem[len(prefix):]
+        stem = stem[len(prefix) :]
     return stem
 
 
@@ -2336,12 +3638,27 @@ def run(dump_paths, console_paths, tokens_path, plan_path=None):
         brand = ""
     routes = read_plan_routes(plan_path) if plan_path else []
     conv = read_plan_conventions(plan_path) if plan_path else None
-    desktop = "desktop" in ((read_plan_surface(plan_path) if plan_path else ""), load_surface(tokens_path) if tokens_path else "")
+    desktop = "desktop" in (
+        (read_plan_surface(plan_path) if plan_path else ""),
+        load_surface(tokens_path) if tokens_path else "",
+    )
     window = read_plan_window(plan_path) if desktop else None
     for p in dump_paths:
         dump = json.loads(Path(p).read_text(encoding="utf-8"))
-        jobs[label_of(p)] = read_plan_job(plan_path, dump.get("url")) if plan_path else None
-        check_dump(label_of(p), dump, tokens, report, jobs[label_of(p)], brand, status_words, routes, window)
+        jobs[label_of(p)] = (
+            read_plan_job(plan_path, dump.get("url")) if plan_path else None
+        )
+        check_dump(
+            label_of(p),
+            dump,
+            tokens,
+            report,
+            jobs[label_of(p)],
+            brand,
+            status_words,
+            routes,
+            window,
+        )
         check_conventions(label_of(p), dump, conv, report)
         if window is not None:
             check_window(label_of(p), dump, window, report)
@@ -2349,52 +3666,104 @@ def run(dump_paths, console_paths, tokens_path, plan_path=None):
         lines = Path(p).read_text(encoding="utf-8", errors="replace").splitlines()
         check_console(label_of(p, "console-"), lines, report)
     scope = "; ".join(report.scope)
-    scope += ("; tokens: %d colours from %s" % (len(tokens), tokens_path)) if tokens else "; no tokens.json given, R2 skipped, R24 skipped"
+    scope += (
+        ("; tokens: %d colours from %s" % (len(tokens), tokens_path))
+        if tokens
+        else "; no tokens.json given, R2 skipped, R24 skipped"
+    )
     if plan_path and len(set(jobs.values())) > 1:
-        scope += "; plan job class: " + ", ".join("%s %s" % (k, v or "unknown") for k, v in jobs.items())
+        scope += "; plan job class: " + ", ".join(
+            "%s %s" % (k, v or "unknown") for k, v in jobs.items()
+        )
     else:
-        scope += "; plan job class: %s" % ((next(iter(jobs.values()), None) or job or "unknown") if plan_path else "no --plan given")
+        scope += "; plan job class: %s" % (
+            (next(iter(jobs.values()), None) or job or "unknown")
+            if plan_path
+            else "no --plan given"
+        )
     return {
         "perspective": "P0 Measured",
         "viewport": "both",
         "findings": report.rows(),
-        "out_of_scope_notes": ["unparsed colour notation: %s" % c for c in sorted(report.unparsed)],
+        "out_of_scope_notes": [
+            "unparsed colour notation: %s" % c for c in sorted(report.unparsed)
+        ],
         "checked_scope": scope,
     }
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Measure the DOM dumps cdp.js wrote and emit findings in the auditors' shape")
-    parser.add_argument("dumps", nargs="+", help="DOM dump JSON files from cdp.js; the file stem names the width or theme")
-    parser.add_argument("--console", action="append", default=[], help="console text file from cdp.js (repeatable)")
+    parser = argparse.ArgumentParser(
+        description="Measure the DOM dumps cdp.js wrote and emit findings in the auditors' shape"
+    )
+    parser.add_argument(
+        "dumps",
+        nargs="+",
+        help="DOM dump JSON files from cdp.js; the file stem names the width or theme",
+    )
+    parser.add_argument(
+        "--console",
+        action="append",
+        default=[],
+        help="console text file from cdp.js (repeatable)",
+    )
     parser.add_argument("--tokens", help="tokens.json; enables R2, R24 and R48")
-    parser.add_argument("--plan", help="ui-brief.md; its `- Job class:` line settles R15, its `- Brand area:` line R24 "
-                                       "and its `## Conventions` section R49 to R51")
+    parser.add_argument(
+        "--plan",
+        help="ui-brief.md; its `- Job class:` line settles R15, its `- Brand area:` line R24 "
+        "and its `## Conventions` section R49 to R51",
+    )
     parser.add_argument("--out", required=True, help="findings JSON to write")
-    parser.add_argument("--text", action="store_true", help="print a readable list as well")
+    parser.add_argument(
+        "--text", action="store_true", help="print a readable list as well"
+    )
     args = parser.parse_args(argv)
-    for p in list(args.dumps) + args.console + ([args.tokens] if args.tokens else []) + ([args.plan] if args.plan else []):
+    for p in (
+        list(args.dumps)
+        + args.console
+        + ([args.tokens] if args.tokens else [])
+        + ([args.plan] if args.plan else [])
+    ):
         if not Path(p).is_file():
             print("expected a file: %s" % p, file=sys.stderr)
             return 2
     try:
         result = run(args.dumps, args.console, args.tokens, args.plan)
-    except (ValueError, AttributeError) as exc:  # a file that is not JSON, or JSON of the wrong shape
+    except (
+        ValueError,
+        AttributeError,
+    ) as exc:  # a file that is not JSON, or JSON of the wrong shape
         print("unusable input: %s" % exc, file=sys.stderr)
         return 2
-    Path(args.out).write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    Path(args.out).write_text(
+        json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
     counts = {}
     for f in result["findings"]:
         counts[f["severity"]] = counts.get(f["severity"], 0) + 1
-    print(json.dumps({"out": args.out, "findings": len(result["findings"]), "by_severity": counts,
-                      "unparsed_colours": len(result["out_of_scope_notes"])}, ensure_ascii=False))
+    print(
+        json.dumps(
+            {
+                "out": args.out,
+                "findings": len(result["findings"]),
+                "by_severity": counts,
+                "unparsed_colours": len(result["out_of_scope_notes"]),
+            },
+            ensure_ascii=False,
+        )
+    )
     if args.text:
         for f in result["findings"]:
-            print("%s %s %s — %s" % (f["severity"], f["check"], f["location"], f["evidence"]))
+            print(
+                "%s %s %s — %s"
+                % (f["severity"], f["check"], f["location"], f["evidence"])
+            )
     return 0
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # a cp932 or cp1252 console cannot print Japanese
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )  # a cp932 or cp1252 console cannot print Japanese
     sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())

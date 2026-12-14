@@ -26,8 +26,10 @@ import conventions  # noqa: E402
 ID = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 MS = re.compile(r"^\d+ms$")
 # As the kit's lib/keys.ts writes a pressed key: the modifiers in the order Ctrl, Shift, Alt, then a capital, a digit or a named key.
-SHORTCUT = re.compile(r"^(?=.+\+)(?:Ctrl\+)?(?:Shift\+)?(?:Alt\+)?(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|Enter|Insert|Delete|Home|End|PageUp|PageDown|"
-                      r"ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Escape|Tab|Backspace)$")
+SHORTCUT = re.compile(
+    r"^(?=.+\+)(?:Ctrl\+)?(?:Shift\+)?(?:Alt\+)?(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|Enter|Insert|Delete|Home|End|PageUp|PageDown|"
+    r"ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Escape|Tab|Backspace)$"
+)
 TABLE_BREAKERS = ("|", "\n")
 LABEL_BREAKERS = ("|", "\n", ",", "(", ")")
 SURU = ("する", "します")
@@ -55,13 +57,21 @@ class Report:
 
 
 def plain(text, breakers):
-    return isinstance(text, str) and bool(text.strip()) and not any(b in text for b in breakers)
+    return (
+        isinstance(text, str)
+        and bool(text.strip())
+        and not any(b in text for b in breakers)
+    )
 
 
 def check_keys(item, value, where, rep):
     """PFV3 and PFV4 on a `keys.function` or `keys.shortcuts` list."""
     function = item == "keys.function"
-    name, actions = ("key", conventions.ACTIONS) if function else ("keys", conventions.SHORTCUT_ACTIONS)
+    name, actions = (
+        ("key", conventions.ACTIONS)
+        if function
+        else ("keys", conventions.SHORTCUT_ACTIONS)
+    )
     if not isinstance(value, list):
         rep.error("PFV3", where, "a list of keys, each an object; write [] for none")
         return
@@ -78,17 +88,33 @@ def check_keys(item, value, where, rep):
         if function and key not in conventions.FUNCTION_KEYS:
             rep.error("PFV3", at, f"`key` is one of F1 to F12, found {key!r}")
         if not function and not SHORTCUT.match(key):
-            rep.error("PFV3", at, f"`keys` is a combination as the kit writes it, such as Ctrl+Enter, Ctrl+Shift+N or Shift+F8, found {key!r}")
+            rep.error(
+                "PFV3",
+                at,
+                f"`keys` is a combination as the kit writes it, such as Ctrl+Enter, Ctrl+Shift+N or Shift+F8, found {key!r}",
+            )
         if key in seen:
             rep.error("PFV3", at, f"{key} appears twice")
         seen.add(key)
         if not plain(entry.get("label"), LABEL_BREAKERS):
-            rep.error("PFV3", at, "`label` is a non-empty word without `|`, a comma or a parenthesis")
+            rep.error(
+                "PFV3",
+                at,
+                "`label` is a non-empty word without `|`, a comma or a parenthesis",
+            )
         elif entry["label"].endswith(SURU):
-            rep.error("PFV4", at, f"the label `{entry['label']}` ends in する or します; a button names its operation "
-                      "by the noun or the plain form (references/ui-copy.md, Button labels)")
+            rep.error(
+                "PFV4",
+                at,
+                f"the label `{entry['label']}` ends in する or します; a button names its operation "
+                "by the noun or the plain form (references/ui-copy.md, Button labels)",
+            )
         if entry.get("action") not in actions:
-            rep.error("PFV3", at, f"`action` is one of {', '.join(actions)}, found {entry.get('action')!r}")
+            rep.error(
+                "PFV3",
+                at,
+                f"`action` is one of {', '.join(actions)}, found {entry.get('action')!r}",
+            )
 
 
 def check_value(item, value, where, rep):
@@ -101,52 +127,120 @@ def check_value(item, value, where, rep):
         return
     if value == conventions.INHERIT:
         if item in conventions.EXPLICIT:
-            rep.error("PFV3", where, "a profile states this choice: write its value in place of `inherit`")
+            rep.error(
+                "PFV3",
+                where,
+                "a profile states this choice: write its value in place of `inherit`",
+            )
         return
     if item in SETS:
         if value not in SETS[item]:
-            rep.error("PFV3", where, f"one of {', '.join(SETS[item])}"
-                      + ("" if item in conventions.EXPLICIT else f" or {conventions.INHERIT}") + f", found {value!r}")
+            rep.error(
+                "PFV3",
+                where,
+                f"one of {', '.join(SETS[item])}"
+                + ("" if item in conventions.EXPLICIT else f" or {conventions.INHERIT}")
+                + f", found {value!r}",
+            )
     elif item.startswith("words."):
         if not plain(value, LABEL_BREAKERS):
-            rep.error("PFV3", where, "a non-empty word without `|`, a comma or a parenthesis, or `inherit`")
+            rep.error(
+                "PFV3",
+                where,
+                "a non-empty word without `|`, a comma or a parenthesis, or `inherit`",
+            )
         elif value.endswith(SURU):
-            rep.error("PFV4", where, f"`{value}` ends in する or します; a button names its operation by the noun "
-                      "or the plain form (references/ui-copy.md, Button labels)")
+            rep.error(
+                "PFV4",
+                where,
+                f"`{value}` ends in する or します; a button names its operation by the noun "
+                "or the plain form (references/ui-copy.md, Button labels)",
+            )
     elif item == "confirm.sentence":
         if not plain(value, TABLE_BREAKERS) or conventions.OPERATION not in value:
-            rep.error("PFV3", where, f"a sentence that holds {conventions.OPERATION}, or `inherit`")
+            rep.error(
+                "PFV3",
+                where,
+                f"a sentence that holds {conventions.OPERATION}, or `inherit`",
+            )
     elif item == "confirm.buttons":
-        if not (isinstance(value, list) and len(value) == 2 and all(plain(v, LABEL_BREAKERS) for v in value)):
-            rep.error("PFV3", where, "two words, the confirming one first, or `inherit`")
+        if not (
+            isinstance(value, list)
+            and len(value) == 2
+            and all(plain(v, LABEL_BREAKERS) for v in value)
+        ):
+            rep.error(
+                "PFV3", where, "two words, the confirming one first, or `inherit`"
+            )
         elif any(v.endswith(SURU) for v in value):
-            rep.error("PFV4", where, "a button label ends in する or します (references/ui-copy.md, Button labels)")
+            rep.error(
+                "PFV4",
+                where,
+                "a button label ends in する or します (references/ui-copy.md, Button labels)",
+            )
     elif item == "confirm.close_sentence":
         if not plain(value, TABLE_BREAKERS):
             rep.error("PFV3", where, "a sentence without `|`, or `inherit`")
     elif item == "confirm.close_buttons":
-        if not (isinstance(value, list) and len(value) == 3 and all(plain(v, LABEL_BREAKERS) for v in value)):
-            rep.error("PFV3", where, "three words: the saving one, the one that goes on without saving, the cancelling one; or `inherit`")
+        if not (
+            isinstance(value, list)
+            and len(value) == 3
+            and all(plain(v, LABEL_BREAKERS) for v in value)
+        ):
+            rep.error(
+                "PFV3",
+                where,
+                "three words: the saving one, the one that goes on without saving, the cancelling one; or `inherit`",
+            )
         elif any(v.endswith(SURU) for v in value):
-            rep.error("PFV4", where, "a button label ends in する or します (references/ui-copy.md, Button labels)")
+            rep.error(
+                "PFV4",
+                where,
+                "a button label ends in する or します (references/ui-copy.md, Button labels)",
+            )
     elif item == "messages.duration_ms":
-        if value != conventions.UNTIL_CLOSED and not (isinstance(value, int) and not isinstance(value, bool) and value > 0):
-            rep.error("PFV3", where, f"a whole number of milliseconds, `{conventions.UNTIL_CLOSED}` or `inherit`, found {value!r}")
+        if value != conventions.UNTIL_CLOSED and not (
+            isinstance(value, int) and not isinstance(value, bool) and value > 0
+        ):
+            rep.error(
+                "PFV3",
+                where,
+                f"a whole number of milliseconds, `{conventions.UNTIL_CLOSED}` or `inherit`, found {value!r}",
+            )
     elif item == "messages.max":
         if not (isinstance(value, int) and not isinstance(value, bool) and value >= 1):
-            rep.error("PFV3", where, f"a whole number of 1 or more, or `inherit`, found {value!r}")
+            rep.error(
+                "PFV3",
+                where,
+                f"a whole number of 1 or more, or `inherit`, found {value!r}",
+            )
     elif item == "waiting.delay_ms":
         if not (isinstance(value, int) and not isinstance(value, bool) and value >= 0):
-            rep.error("PFV3", where, f"a whole number of milliseconds, or `inherit`, found {value!r}")
+            rep.error(
+                "PFV3",
+                where,
+                f"a whole number of milliseconds, or `inherit`, found {value!r}",
+            )
     elif item == "motion":
-        if not (isinstance(value, dict) and set(value) == set(conventions.MOTION_STEPS)
-                and all(isinstance(v, str) and MS.match(v) for v in value.values())):
-            rep.error("PFV3", where, "`inherit`, or an object with fast, base and slow, each written in ms")
+        if not (
+            isinstance(value, dict)
+            and set(value) == set(conventions.MOTION_STEPS)
+            and all(isinstance(v, str) and MS.match(v) for v in value.values())
+        ):
+            rep.error(
+                "PFV3",
+                where,
+                "`inherit`, or an object with fast, base and slow, each written in ms",
+            )
 
 
 def check_sources(item, value, refs, evidence_ids, where, rep):
     """PFV6: a value that differs from what `inherit` gives names the evidence it rests on."""
-    same = value is None or value == conventions.INHERIT or value == conventions.DEFAULTS.get(item, (None,))[0]
+    same = (
+        value is None
+        or value == conventions.INHERIT
+        or value == conventions.DEFAULTS.get(item, (None,))[0]
+    )
     if same and refs is None:
         return
     if not isinstance(refs, list) or (not refs and not same):
@@ -154,7 +248,11 @@ def check_sources(item, value, refs, evidence_ids, where, rep):
         return
     for ref in refs:
         if ref not in evidence_ids:
-            rep.error("PFV6", where, f"`from` names `{ref}`; the evidence of this profile holds no entry with that id")
+            rep.error(
+                "PFV6",
+                where,
+                f"`from` names `{ref}`; the evidence of this profile holds no entry with that id",
+            )
 
 
 def check_profile(name, doc, rep):
@@ -165,14 +263,20 @@ def check_profile(name, doc, rep):
     for key, kind in conventions.PROFILE_KEYS.items():
         if key not in doc:
             rep.error("PFV1", name, f"missing field `{key}`")
-        elif not isinstance(doc[key], kind) or (kind is int and isinstance(doc[key], bool)):
+        elif not isinstance(doc[key], kind) or (
+            kind is int and isinstance(doc[key], bool)
+        ):
             rep.error("PFV1", name, f"`{key}` must be a {kind.__name__}")
     if "motion" not in doc:
         rep.error("PFV1", name, "missing field `motion`")
     pid = doc.get("id")
     if isinstance(pid, str):
         if not ID.match(pid):
-            rep.error("PFV2", name, f"id `{pid}` must be lower case joined by hyphens (`jp-core`)")
+            rep.error(
+                "PFV2",
+                name,
+                f"id `{pid}` must be lower case joined by hyphens (`jp-core`)",
+            )
         if name != pid + ".json":
             rep.error("PFV2", name, f"the file name must be the id: `{pid}.json`")
     for key in ("name", "summary"):
@@ -205,35 +309,63 @@ def check_profile(name, doc, rep):
     sources = doc.get("from") if isinstance(doc.get("from"), dict) else {}
     for item in sources:
         if item not in conventions.ALL_ITEMS:
-            rep.error("PFV6", f"{name} from", f"`{item}` is outside the items of a profile")
+            rep.error(
+                "PFV6", f"{name} from", f"`{item}` is outside the items of a profile"
+            )
     for item in conventions.ITEMS:
         value = conventions.get(doc, item)
         check_value(item, value, f"{name} {item}", rep)
-        check_sources(item, value, sources.get(item), evidence_ids, f"{name} {item}", rep)
+        check_sources(
+            item, value, sources.get(item), evidence_ids, f"{name} {item}", rep
+        )
     for item in conventions.OPTIONAL_ITEMS:
         value = conventions.get(doc, item)
         if value is not None:
             check_value(item, value, f"{name} {item}", rep)
-            check_sources(item, value, sources.get(item), evidence_ids, f"{name} {item}", rep)
+            check_sources(
+                item, value, sources.get(item), evidence_ids, f"{name} {item}", rep
+            )
 
     for product, entry in (doc.get("products") or {}).items():
         where = f"{name} products.{product}"
         if not ID.match(product):
-            rep.error("PFV7", where, "a product id is lower case joined by hyphens (`yayoi-hanbai`)")
-        if not isinstance(entry, dict) or not isinstance(entry.get("name"), str) or not entry.get("name", "").strip():
-            rep.error("PFV7", where, "a product is an object with a `name`, a `set` and a `from`")
+            rep.error(
+                "PFV7",
+                where,
+                "a product id is lower case joined by hyphens (`yayoi-hanbai`)",
+            )
+        if (
+            not isinstance(entry, dict)
+            or not isinstance(entry.get("name"), str)
+            or not entry.get("name", "").strip()
+        ):
+            rep.error(
+                "PFV7",
+                where,
+                "a product is an object with a `name`, a `set` and a `from`",
+            )
             continue
         changes = entry.get("set")
         if not isinstance(changes, dict):
-            rep.error("PFV7", where, "`set` maps an item to the value this product gives it; write {} for none")
+            rep.error(
+                "PFV7",
+                where,
+                "`set` maps an item to the value this product gives it; write {} for none",
+            )
             continue
         refs = entry.get("from") if isinstance(entry.get("from"), dict) else {}
         for item, value in changes.items():
             if item not in conventions.ALL_ITEMS:
-                rep.error("PFV7", f"{where}.set", f"`{item}` is outside the items of a profile")
+                rep.error(
+                    "PFV7",
+                    f"{where}.set",
+                    f"`{item}` is outside the items of a profile",
+                )
                 continue
             check_value(item, value, f"{where}.set.{item}", rep)
-            check_sources(item, value, refs.get(item), evidence_ids, f"{where}.set.{item}", rep)
+            check_sources(
+                item, value, refs.get(item), evidence_ids, f"{where}.set.{item}", rep
+            )
 
 
 def validate(directory):
@@ -256,8 +388,12 @@ def validate(directory):
 
 def main():
     parser = argparse.ArgumentParser(description="Validate the product-ui profiles.")
-    parser.add_argument("dir", nargs="?", default=conventions.PROFILE_DIR, help="the profiles directory")
-    parser.add_argument("--json", action="store_true", help="emit machine-readable output")
+    parser.add_argument(
+        "dir", nargs="?", default=conventions.PROFILE_DIR, help="the profiles directory"
+    )
+    parser.add_argument(
+        "--json", action="store_true", help="emit machine-readable output"
+    )
     args = parser.parse_args()
     if not os.path.isdir(args.dir):
         print(f"FAIL: no such directory: {args.dir}", file=sys.stderr)
@@ -265,8 +401,18 @@ def main():
     rep, count = validate(args.dir)
     status = "FAIL" if rep.errors else "PASS"
     if args.json:
-        print(json.dumps({"status": status, "profiles": count, "error_count": len(rep.errors), "errors": rep.errors},
-                         indent=2, ensure_ascii=False))
+        print(
+            json.dumps(
+                {
+                    "status": status,
+                    "profiles": count,
+                    "error_count": len(rep.errors),
+                    "errors": rep.errors,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
     else:
         for item in rep.errors:
             print(f"ERROR [{item['id']}] {item['path']}: {item['message']}")
@@ -275,6 +421,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # a cp932 or cp1252 console cannot print Japanese
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )  # a cp932 or cp1252 console cannot print Japanese
     sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())

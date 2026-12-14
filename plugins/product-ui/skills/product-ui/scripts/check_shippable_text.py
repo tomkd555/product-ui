@@ -41,10 +41,27 @@ from visibility import rendered  # noqa: E402  (the test check_render.py R7 shar
 # .scss joins the scope for ST10 only, read as plain CSS: a nested rule contributes
 # its own declarations but not its parent's selector, which ST10 does not need.
 STYLESHEET_SUFFIXES = {".css", ".scss"}
-SCOPE_SUFFIXES = {".html", ".htm", ".jsx", ".tsx", ".vue", ".svelte",
-                  ".astro"} | STYLESHEET_SUFFIXES
-SKIP_DIRS = {"node_modules", "dist", "build", ".next", ".git", ".svelte-kit", "out",
-             "coverage", "fixtures", "vendor"}
+SCOPE_SUFFIXES = {
+    ".html",
+    ".htm",
+    ".jsx",
+    ".tsx",
+    ".vue",
+    ".svelte",
+    ".astro",
+} | STYLESHEET_SUFFIXES
+SKIP_DIRS = {
+    "node_modules",
+    "dist",
+    "build",
+    ".next",
+    ".git",
+    ".svelte-kit",
+    "out",
+    "coverage",
+    "fixtures",
+    "vendor",
+}
 SKIP_PATTERNS = (".min.", ".test.", ".spec.")
 
 # Script and catalog files: their strings are read through ts_strings.py, the one rule
@@ -52,7 +69,9 @@ SKIP_PATTERNS = (".min.", ".test.", ".spec.")
 SCRIPT_SUFFIXES = {".ts", ".js", ".mjs"}
 CATALOG_SUFFIXES = {".json", ".ts"}
 CATALOG_DIRS = {"locales", "locale", "i18n", "messages", "lang"}
-SCRIPT_SKIP = re.compile(r"\.d\.ts$|\.config\.|\.min\.|\.test\.|\.spec\.", re.IGNORECASE)
+SCRIPT_SKIP = re.compile(
+    r"\.d\.ts$|\.config\.|\.min\.|\.test\.|\.spec\.", re.IGNORECASE
+)
 
 # ST3 allows a capability sentence on a promotional surface. meta.surface in the
 # nearest tokens.json settles it; the path heuristics are the fallback when no
@@ -64,10 +83,15 @@ LANDING_NAMES = ("landing", "hero")
 # --- ST1: the screen describing itself -----------------------------------
 
 ST1 = [
-    re.compile(r"(?:この|本)(?:画面|ページ|ダッシュボード|タブ|セクション|アプリ|サービス|機能)(?:では|から|で|には)"),
+    re.compile(
+        r"(?:この|本)(?:画面|ページ|ダッシュボード|タブ|セクション|アプリ|サービス|機能)(?:では|から|で|には)"
+    ),
     re.compile(r"^\s*ここでは"),
-    re.compile(r"\b(?:This|The)\s+(?:page|screen|dashboard|view|section|tab|app)\s+"
-               r"(?:lets|allows|enables|shows|displays|helps)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:This|The)\s+(?:page|screen|dashboard|view|section|tab|app)\s+"
+        r"(?:lets|allows|enables|shows|displays|helps)\b",
+        re.IGNORECASE,
+    ),
 ]
 
 # --- ST2: an instruction that points at the layout ------------------------
@@ -78,23 +102,39 @@ JA_POSITION = re.compile(
 )
 JA_INSTRUCTION = re.compile(r"ください|入力|選択|押|クリック|タップ|参照|ご覧")
 EN_POSITION = [
-    re.compile(r"\b(?:enter|fill|select|choose|click|tap|see|use|complete|review)\b"
-               r"[^.!?]{0,60}\b(?:form|field|button|table|list|menu|section|input|box|link)\b"
-               r"[^.!?]{0,20}\b(?:below|above)\b", re.IGNORECASE),
-    re.compile(r"\bthe\s+(?:form|field|button|table|list|menu|section|input|box|link)\s+"
-               r"(?:below|above)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:enter|fill|select|choose|click|tap|see|use|complete|review)\b"
+        r"[^.!?]{0,60}\b(?:form|field|button|table|list|menu|section|input|box|link)\b"
+        r"[^.!?]{0,20}\b(?:below|above)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\bthe\s+(?:form|field|button|table|list|menu|section|input|box|link)\s+"
+        r"(?:below|above)\b",
+        re.IGNORECASE,
+    ),
     # The end anchor keeps "Enter a value above 10" a comparison.
-    re.compile(r"\b(?:enter|fill|select|choose|click|tap|see|use|complete|review)\b"
-               r"[^.!?<>]{0,60}\b(?:below|above)\s*[.:!]?\s*(?:$|<)", re.IGNORECASE),
+    re.compile(
+        r"\b(?:enter|fill|select|choose|click|tap|see|use|complete|review)\b"
+        r"[^.!?<>]{0,60}\b(?:below|above)\s*[.:!]?\s*(?:$|<)",
+        re.IGNORECASE,
+    ),
 ]
 
 # --- ST3: the capability explainer ----------------------------------------
 
-ST3_JA = re.compile(r"(?:でき|出来)ます。?\s*$|が表示されます。?\s*$|をご覧いただけます。?\s*$")
-ST3_EN = re.compile(r"^\s*(?:You can|You'll be able to|You are able to)\b", re.IGNORECASE)
+ST3_JA = re.compile(
+    r"(?:でき|出来)ます。?\s*$|が表示されます。?\s*$|をご覧いただけます。?\s*$"
+)
+ST3_EN = re.compile(
+    r"^\s*(?:You can|You'll be able to|You are able to)\b", re.IGNORECASE
+)
 ST3_MAX_CHARS = 80
-EMPTY_STATE = re.compile(r"empty|no-?data|nodata|zero|no-?results?|not-?found|cannot|"
-                         r"空|ありません|ございません|0件", re.IGNORECASE)
+EMPTY_STATE = re.compile(
+    r"empty|no-?data|nodata|zero|no-?results?|not-?found|cannot|"
+    r"空|ありません|ございません|0件",
+    re.IGNORECASE,
+)
 # A tooltip states what a control does; that is the whole job of a tooltip. Alt text
 # is never on screen as a string.
 TOOLTIP_SOURCES = {"title", "tooltip"}
@@ -102,7 +142,9 @@ ST3_SKIP_SOURCES = TOOLTIP_SOURCES | {"alt"}
 # ST3 reads the string that follows a heading. Not visible strings: attributes that
 # only a tooltip, a screen reader or an image carries.
 HIDDEN_SOURCES = ST3_SKIP_SOURCES | {"aria-label"}
-HEADING_OPEN = re.compile(r"<(?P<tag>[hH][1-3]|(?:[A-Z][\w.]*)?(?:Heading|Title))\b[^<>]*>")
+HEADING_OPEN = re.compile(
+    r"<(?P<tag>[hH][1-3]|(?:[A-Z][\w.]*)?(?:Heading|Title))\b[^<>]*>"
+)
 
 # --- ST4: helper text restating its label ---------------------------------
 
@@ -127,9 +169,14 @@ ST4_WINDOW = 600
 
 # --- ST5: a legend for the self-evident -----------------------------------
 
-ST5_JA = re.compile(r"(?:色|アイコン|マーク|バッジ|印|ラベル)[^。]{0,20}?(?:示し|表し|意味し)ます")
-ST5_EN = re.compile(r"\b(?:red|green|amber|yellow|orange|grey|gray|blue)\b[^.]{0,30}"
-                    r"\b(?:means|indicates|shows|denotes)\b", re.IGNORECASE)
+ST5_JA = re.compile(
+    r"(?:色|アイコン|マーク|バッジ|印|ラベル)[^。]{0,20}?(?:示し|表し|意味し)ます"
+)
+ST5_EN = re.compile(
+    r"\b(?:red|green|amber|yellow|orange|grey|gray|blue)\b[^.]{0,30}"
+    r"\b(?:means|indicates|shows|denotes)\b",
+    re.IGNORECASE,
+)
 
 # --- ST6: inline tutorial prose -------------------------------------------
 
@@ -139,8 +186,11 @@ ST6_IMPERATIVE = re.compile(r"してください|して下さい")
 ST6_EN = re.compile(r"\bFirst,")
 ST6_EN_NEXT = re.compile(r"\bThen\b")
 # Markup-only signals: the bare word "steps" in visible prose is how onboarding prose reads.
-WIZARD = re.compile(r"stepper|wizard|role\s*=\s*[\"']tablist[\"']|aria-current\s*=\s*[\"']step[\"']"
-                    r"|<ol\b|<Steps?\b|[\"']steps?[\"']", re.IGNORECASE)
+WIZARD = re.compile(
+    r"stepper|wizard|role\s*=\s*[\"']tablist[\"']|aria-current\s*=\s*[\"']step[\"']"
+    r"|<ol\b|<Steps?\b|[\"']steps?[\"']",
+    re.IGNORECASE,
+)
 
 # --- ST7 / ST10: the size a run actually gets ------------------------------
 
@@ -152,13 +202,32 @@ LATIN_MIN_PX = 12.0
 LATIN_MAX_RUN = 24
 ST10_ROOT_PX = 16.0  # ST10 judges a declaration on its own, so rem is 16px there.
 
-CSS_KEYWORDS = {"xx-small": 9.0, "x-small": 10.0, "small": 13.0, "medium": 16.0,
-                "large": 18.0, "x-large": 24.0, "xx-large": 32.0}
+CSS_KEYWORDS = {
+    "xx-small": 9.0,
+    "x-small": 10.0,
+    "small": 13.0,
+    "medium": 16.0,
+    "large": 18.0,
+    "x-large": 24.0,
+    "xx-large": 32.0,
+}
 CSS_RELATIVE = {"smaller": 0.83, "larger": 1.2}
 ABSOLUTE_UNITS = {"px": 1.0, "pt": 4.0 / 3.0}
-TW_SCALE = {"xs": 12.0, "sm": 14.0, "base": 16.0, "lg": 18.0, "xl": 20.0,
-            "2xl": 24.0, "3xl": 30.0, "4xl": 36.0, "5xl": 48.0, "6xl": 60.0,
-            "7xl": 72.0, "8xl": 96.0, "9xl": 128.0}
+TW_SCALE = {
+    "xs": 12.0,
+    "sm": 14.0,
+    "base": 16.0,
+    "lg": 18.0,
+    "xl": 20.0,
+    "2xl": 24.0,
+    "3xl": 30.0,
+    "4xl": 36.0,
+    "5xl": 48.0,
+    "6xl": 60.0,
+    "7xl": 72.0,
+    "8xl": 96.0,
+    "9xl": 128.0,
+}
 
 LENGTH = re.compile(r"^(-?\d*\.?\d+)\s*(px|rem|em|pt|%)?$", re.IGNORECASE)
 PX_LITERAL = re.compile(r"(\d*\.?\d+)\s*px", re.IGNORECASE)
@@ -178,21 +247,40 @@ UNREADABLE_SELECTOR = re.compile(r"[:\[\]*,>+~]")
 COMPOUND = re.compile(r"^(?P<tag>[A-Za-z][\w-]*)?(?P<rest>(?:[#.][\w.-]*)*)$")
 ROOT_SELECTORS = {"html", ":root"}
 THEME_NAMES = ("theme.css", "tokens.css")
-LINK_OR_STYLE = re.compile(r"<link\b[^<>]*>|<style\b[^<>]*>.*?</style>",
-                           re.DOTALL | re.IGNORECASE)
+LINK_OR_STYLE = re.compile(
+    r"<link\b[^<>]*>|<style\b[^<>]*>.*?</style>", re.DOTALL | re.IGNORECASE
+)
 STYLE_BODY = re.compile(r"<style\b[^<>]*>(.*?)</style>", re.DOTALL | re.IGNORECASE)
 REL_STYLESHEET = re.compile(r"\brel\s*=\s*[\"']?stylesheet\b", re.IGNORECASE)
 HREF = re.compile(r"\bhref\s*=\s*(?:[\"']([^\"']+)[\"']|([^\s\"'<>]+))", re.IGNORECASE)
 
 # Markup.
 HIDDEN_TAGS = {"script", "style", "template", "noscript", "title"}
-VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
-             "meta", "param", "source", "track", "wbr"}
-ATTR_CLASS = re.compile(r"\bclass(?:Name)?\s*=\s*(?:[\"']([^\"']*)[\"']|([^\s\"'<>/=]+))")
+VOID_TAGS = {
+    "area",
+    "base",
+    "br",
+    "col",
+    "embed",
+    "hr",
+    "img",
+    "input",
+    "link",
+    "meta",
+    "param",
+    "source",
+    "track",
+    "wbr",
+}
+ATTR_CLASS = re.compile(
+    r"\bclass(?:Name)?\s*=\s*(?:[\"']([^\"']*)[\"']|([^\s\"'<>/=]+))"
+)
 ATTR_ID = re.compile(r"\bid\s*=\s*(?:[\"']([^\"']*)[\"']|([^\s\"'<>/=]+))")
 STYLE_SIZE = re.compile(r"(?<![\w-])font-size\s*:\s*([^;\"'}]+)", re.IGNORECASE)
 JSX_SIZE = re.compile(r"\bfontSize\s*:\s*[\"']?([^,}\"']+)[\"']?")
-SVG_SIZE = re.compile(r"(?<![\w-])font-size\s*=\s*[\"']?([\w.%-]+)[\"']?", re.IGNORECASE)
+SVG_SIZE = re.compile(
+    r"(?<![\w-])font-size\s*=\s*[\"']?([\w.%-]+)[\"']?", re.IGNORECASE
+)
 # A variant prefix - md:text-xs, hover:text-lg - is not read: the size it sets is
 # conditional, and the unprefixed class on the same element is the one that always lands.
 TW_SIZE = re.compile(r"\btext-(xs|sm|base|lg|xl|[2-9]xl)\b")
@@ -215,7 +303,9 @@ ST9_JA_METHOD = re.compile(
     r"検定|仮説|p値|有意|偽陽性|信頼区間|記述統計|標準誤差|パラメータ|パラメーター|補正|調整|推定|"
     r"集計|標本|サンプル|ベンチマーク|閾値|しきい値|最適化|統計"
 )
-ST9_JA_NEGATION = re.compile(r"[てで]いない|[てで]いません|[てで]いなかった|ではない|ではなく|ではありません|しない|しません|せず")
+ST9_JA_NEGATION = re.compile(
+    r"[てで]いない|[てで]いません|[てで]いなかった|ではない|ではなく|ではありません|しない|しません|せず"
+)
 ST9_EN_METHOD = re.compile(
     r"\b(?:tests?|tested|hypothesis|p-values?|significan\w*|false positives?|confidence intervals?|"
     r"parameters?|tuned|fitted|adjusted|optimi[sz]ed|samples?|benchmarks?|models?|statistics?)\b",
@@ -234,8 +324,10 @@ ST9_TEST_TALK = re.compile(
 )
 ST9_TEST_TALK_MIN = 10
 # A cookie, consent or privacy notice carries 統計 and a negation as legal text.
-NOTICE_ATTR = re.compile(r"\b(?:class(?:Name)?|id)\s*=\s*[\"']([^\"']*(?:cookie|consent|privacy|gdpr)[^\"']*)[\"']",
-                         re.IGNORECASE)
+NOTICE_ATTR = re.compile(
+    r"\b(?:class(?:Name)?|id)\s*=\s*[\"']([^\"']*(?:cookie|consent|privacy|gdpr)[^\"']*)[\"']",
+    re.IGNORECASE,
+)
 NOTICE_KEY = re.compile(r"cookie|consent|privacy|gdpr", re.IGNORECASE)
 OPEN_TAG = re.compile(r"<(?P<tag>[A-Za-z][\w.-]*)\b[^<>]*>")
 
@@ -257,11 +349,11 @@ FIX = {
     "ST5": "delete it, or make the encoding unambiguous",
     "ST6": "move the sequence into a dismissible first-run surface, or drop it",
     "ST7": "raise the size to 14px (12px for a Latin-only run of at most 24 characters), "
-           "or delete the run",
+    "or delete the run",
     "ST8": "replace it with real content, or leave the slot empty and ask the user",
     "ST9": "move the definition into a tooltip or a help page; a kept data-fact note is restated in the positive",
     "ST10": "raise the declared size to 14px (12px only where every element the rule "
-            "reaches is a Latin-only run of at most 24 characters), or delete the rule",
+    "reaches is a Latin-only run of at most 24 characters), or delete the rule",
 }
 
 
@@ -273,15 +365,17 @@ class Report:
     def add(self, severity, check_id, path, line, text, message):
         if self.checks is not None and check_id not in self.checks:
             return
-        self.findings.append({
-            "severity": severity,
-            "id": check_id,
-            "file": str(path),
-            "line": line,
-            "text": collapse(text)[:120],
-            "message": message,
-            "fix": FIX[check_id],
-        })
+        self.findings.append(
+            {
+                "severity": severity,
+                "id": check_id,
+                "file": str(path),
+                "line": line,
+                "text": collapse(text)[:120],
+                "message": message,
+                "fix": FIX[check_id],
+            }
+        )
 
     @property
     def errors(self):
@@ -318,11 +412,17 @@ def blank(match):
 
 
 def strip_hidden(text):
-    text = re.sub(r"<script\b.*?</script>", blank, text, flags=re.DOTALL | re.IGNORECASE)
+    text = re.sub(
+        r"<script\b.*?</script>", blank, text, flags=re.DOTALL | re.IGNORECASE
+    )
     text = re.sub(r"<style\b.*?</style>", blank, text, flags=re.DOTALL | re.IGNORECASE)
-    text = re.sub(r"<(code|pre)\b.*?</\1>", blank, text, flags=re.DOTALL | re.IGNORECASE)
+    text = re.sub(
+        r"<(code|pre)\b.*?</\1>", blank, text, flags=re.DOTALL | re.IGNORECASE
+    )
     # Lower case only: a JSX <Title> component is visible text.
-    text = re.sub(r"<(noscript|title)(?=[\s>]).*?</\1\s*>", blank, text, flags=re.DOTALL)
+    text = re.sub(
+        r"<(noscript|title)(?=[\s>]).*?</\1\s*>", blank, text, flags=re.DOTALL
+    )
     text = re.sub(r"/\*.*?\*/", blank, text, flags=re.DOTALL)
     text = re.sub(r"<!--.*?-->", blank, text, flags=re.DOTALL)
     # Not a comment after a scheme, a word, or inside a quoted attribute value:
@@ -337,8 +437,9 @@ def line_of(body, index):
 
 def is_catalog_path(path):
     """A .json or .ts file under a message-catalog directory."""
-    return Path(path).suffix.lower() in CATALOG_SUFFIXES \
-        and bool({part.lower() for part in Path(path).parts} & CATALOG_DIRS)
+    return Path(path).suffix.lower() in CATALOG_SUFFIXES and bool(
+        {part.lower() for part in Path(path).parts} & CATALOG_DIRS
+    )
 
 
 def in_script_scope(path):
@@ -354,8 +455,9 @@ def collect_files(root):
         return [root]
     found = []
     for path in sorted(root.rglob("*")):
-        if not path.is_file() or not (path.suffix.lower() in SCOPE_SUFFIXES
-                                      or in_script_scope(path)):
+        if not path.is_file() or not (
+            path.suffix.lower() in SCOPE_SUFFIXES or in_script_scope(path)
+        ):
             continue
         if any(part in SKIP_DIRS for part in path.parts):
             continue
@@ -409,8 +511,12 @@ def element_spans(body, opens):
         if match.group(0).endswith("/>"):
             continue
         depth, end = 1, len(body)
-        for other in re.compile(r"<(/?)" + re.escape(tag) + r"\b[^<>]*>").finditer(body, match.end()):
-            depth += -1 if other.group(1) else (0 if other.group(0).endswith("/>") else 1)
+        for other in re.compile(r"<(/?)" + re.escape(tag) + r"\b[^<>]*>").finditer(
+            body, match.end()
+        ):
+            depth += (
+                -1 if other.group(1) else (0 if other.group(0).endswith("/>") else 1)
+            )
             if depth == 0:
                 end = other.start()
                 break
@@ -424,21 +530,37 @@ def in_span(spans, index):
 
 def segments(body):
     headings = element_spans(body, HEADING_OPEN.finditer(body))
-    notices = element_spans(body, [m for m in OPEN_TAG.finditer(body)
-                                   if NOTICE_ATTR.search(m.group(0))])
+    notices = element_spans(
+        body, [m for m in OPEN_TAG.finditer(body) if NOTICE_ATTR.search(m.group(0))]
+    )
     found = []
     for match in TEXT_NODE.finditer(body):
         text = match.group("text")
         if not HAS_WORD.search(text) or len(text.strip()) < 2:
             continue
-        found.append(Seg(text, line_of(body, match.start()), match.start(), "text",
-                         in_span(headings, match.start()), in_span(notices, match.start())))
+        found.append(
+            Seg(
+                text,
+                line_of(body, match.start()),
+                match.start(),
+                "text",
+                in_span(headings, match.start()),
+                in_span(notices, match.start()),
+            )
+        )
     for match in PROP_TEXT.finditer(body):
         text = match.group("text")
         if not HAS_WORD.search(text):
             continue
-        found.append(Seg(text, line_of(body, match.start()), match.start(),
-                         match.group("name").lower(), notice=in_span(notices, match.start())))
+        found.append(
+            Seg(
+                text,
+                line_of(body, match.start()),
+                match.start(),
+                match.group("name").lower(),
+                notice=in_span(notices, match.start()),
+            )
+        )
     return found
 
 
@@ -446,7 +568,7 @@ def bigrams(text):
     packed = re.sub(r"\s+", "", text)
     if not HAS_WORD.search(packed):
         return set()
-    return {packed[i:i + 2] for i in range(len(packed) - 1)} or {packed}
+    return {packed[i : i + 2] for i in range(len(packed) - 1)} or {packed}
 
 
 def overlap(label, helper):
@@ -459,13 +581,17 @@ def overlap(label, helper):
 
 def defends_method(text, notice=False):
     """ST9 - a method word next to a negation (not in a notice), or test talk long enough to be a sentence."""
-    negated = not notice and ((ST9_JA_METHOD.search(text) and ST9_JA_NEGATION.search(text)) or
-                              (ST9_EN_METHOD.search(text) and ST9_EN_NEGATION.search(text)))
-    return bool(negated) or (visible_length(text) > ST9_TEST_TALK_MIN
-                             and bool(ST9_TEST_TALK.search(text)))
+    negated = not notice and (
+        (ST9_JA_METHOD.search(text) and ST9_JA_NEGATION.search(text))
+        or (ST9_EN_METHOD.search(text) and ST9_EN_NEGATION.search(text))
+    )
+    return bool(negated) or (
+        visible_length(text) > ST9_TEST_TALK_MIN and bool(ST9_TEST_TALK.search(text))
+    )
 
 
 # --- ST7 / ST10: sizes -----------------------------------------------------
+
 
 def resolve_size(value, parent, root, custom, depth=0):
     """A font-size value in px, or None where a browser is needed to settle it."""
@@ -487,7 +613,11 @@ def resolve_size(value, parent, root, custom, depth=0):
         if name in custom:
             return resolve_size(custom[name], parent, root, custom, depth + 1)
         # A var() fallback is used when the property is undefined, as a browser does.
-        return resolve_size(fallback, parent, root, custom, depth + 1) if fallback else None
+        return (
+            resolve_size(fallback, parent, root, custom, depth + 1)
+            if fallback
+            else None
+        )
     if MATH_CALL.search(value):
         literals = [float(found) for found in PX_LITERAL.findall(value)]
         return min(literals) if literals else None
@@ -536,9 +666,11 @@ class Rule:
         self.chain = chain
         self.value = value
         self.important = important
-        self.specificity = (sum(len(ids) for _, ids, _ in chain),
-                            sum(len(cls) for _, _, cls in chain),
-                            sum(1 for tag, _, _ in chain if tag))
+        self.specificity = (
+            sum(len(ids) for _, ids, _ in chain),
+            sum(len(cls) for _, _, cls in chain),
+            sum(1 for tag, _, _ in chain if tag),
+        )
         self.order = order
 
     @property
@@ -561,9 +693,13 @@ def parse_selector(selector):
         if not match:
             return None
         rest = match.group("rest") or ""
-        chain.append(((match.group("tag") or "").lower(),
-                      tuple(found[1:] for found in re.findall(r"#[\w-]+", rest)),
-                      frozenset(found[1:] for found in re.findall(r"\.[\w-]+", rest))))
+        chain.append(
+            (
+                (match.group("tag") or "").lower(),
+                tuple(found[1:] for found in re.findall(r"#[\w-]+", rest)),
+                frozenset(found[1:] for found in re.findall(r"\.[\w-]+", rest)),
+            )
+        )
     return chain or None
 
 
@@ -633,8 +769,9 @@ class Cascade:
             selector = preludes[-1] if preludes else ""
             if selector.startswith("@"):
                 selector = ""
-            if selector in ROOT_SELECTORS or any(p.lower().startswith("@theme")
-                                                 for p in preludes):
+            if selector in ROOT_SELECTORS or any(
+                p.lower().startswith("@theme") for p in preludes
+            ):
                 for name, value in CUSTOM_DECL.findall(decls):
                     self.custom.setdefault(name, value.strip())
             for match in FONT_SIZE_DECL.finditer(decls):
@@ -650,8 +787,9 @@ class Cascade:
                     self.root_px = float(plain.group(1))
             chain = parse_selector(one) if one else None
             if chain:
-                self.rules.append(Rule(one, chain, value, bool(IMPORTANT.search(value)),
-                                       self.order))
+                self.rules.append(
+                    Rule(one, chain, value, bool(IMPORTANT.search(value)), self.order)
+                )
                 self.order += 1
 
     def best(self, stack):
@@ -696,8 +834,13 @@ def stylesheets(path, raw, theme, extra_css):
         if chunk[:6].lower() == "<style":
             body = STYLE_BODY.match(chunk)
             if body:
-                sheets.append((body.group(1),
-                               line_of(raw, match.start() + body.start(1)) - 1, True))
+                sheets.append(
+                    (
+                        body.group(1),
+                        line_of(raw, match.start() + body.start(1)) - 1,
+                        True,
+                    )
+                )
             continue
         if not REL_STYLESHEET.search(chunk):
             continue
@@ -705,7 +848,7 @@ def stylesheets(path, raw, theme, extra_css):
         link = (href.group(1) or href.group(2)) if href else ""
         if not link or re.match(r"[a-z]+:|//", link, re.IGNORECASE):
             continue
-        target = (path.parent / link.split("?")[0].split("#")[0])
+        target = path.parent / link.split("?")[0].split("#")[0]
         # The file scope excludes *.min.*, so the cascade excludes a minified
         # vendor sheet too.
         if not target.is_file() or any(p in target.name for p in SKIP_PATTERNS):
@@ -730,17 +873,25 @@ class SizeWalker(HTMLParser):
         self.cascade = cascade
         self.on_run = on_run
         self.vue = vue
-        self.root = {"tag": "", "id": "", "classes": frozenset(), "class_list": [],
-                     "hidden": False, "size": cascade.root_px,
-                     "source": "the root size", "owner": None}
+        self.root = {
+            "tag": "",
+            "id": "",
+            "classes": frozenset(),
+            "class_list": [],
+            "hidden": False,
+            "size": cascade.root_px,
+            "source": "the root size",
+            "owner": None,
+        }
         self.stack = []
 
     # -- the element's own size -------------------------------------------
 
     def resolve(self, value):
         parent = self.stack[-2] if len(self.stack) > 1 else self.root
-        return resolve_size(value, parent["size"], self.cascade.root_px,
-                            self.cascade.custom)
+        return resolve_size(
+            value, parent["size"], self.cascade.root_px, self.cascade.custom
+        )
 
     def tailwind(self, frame):
         """(size, source) from the last text-* size class on the element, or None.
@@ -759,8 +910,10 @@ class SizeWalker(HTMLParser):
             if step:
                 declared = self.cascade.custom.get(f"--text-{step.group(1)}")
                 size = self.resolve(declared) if declared else None
-                return (size if size is not None else TW_SCALE[step.group(1)],
-                        f"the class {name}")
+                return (
+                    size if size is not None else TW_SCALE[step.group(1)],
+                    f"the class {name}",
+                )
         return None
 
     def declared(self, raw, frame):
@@ -807,16 +960,23 @@ class SizeWalker(HTMLParser):
         for match in ATTR_CLASS.finditer(raw):
             names.extend((match.group(1) or match.group(2) or "").split())
         ident = ATTR_ID.search(raw)
-        frame = {"tag": tag.lower(), "id": (ident.group(1) or ident.group(2) or "") if ident else "",
-                 "classes": frozenset(names), "class_list": names,
-                 "hidden": parent["hidden"] or self.hides(tag.lower(), raw)}
+        frame = {
+            "tag": tag.lower(),
+            "id": (ident.group(1) or ident.group(2) or "") if ident else "",
+            "classes": frozenset(names),
+            "class_list": names,
+            "hidden": parent["hidden"] or self.hides(tag.lower(), raw),
+        }
         self.stack.append(frame)
         size, source = self.declared(raw, frame)
         if size is None:
             frame["size"] = parent["size"]
             frame["owner"] = parent["owner"]
-            frame["source"] = (f"inherited from {frame['owner']}" if frame["owner"]
-                               else parent["source"])
+            frame["source"] = (
+                f"inherited from {frame['owner']}"
+                if frame["owner"]
+                else parent["source"]
+            )
         else:
             frame["size"] = size
             frame["owner"] = describe_element(frame)
@@ -843,7 +1003,12 @@ class SizeWalker(HTMLParser):
     def handle_data(self, data):
         frame = self.stack[-1] if self.stack else self.root
         text = data.strip()
-        if frame["hidden"] or not text or JSX_ONLY.match(text) or not HAS_RUN.search(text):
+        if (
+            frame["hidden"]
+            or not text
+            or JSX_ONLY.match(text)
+            or not HAS_RUN.search(text)
+        ):
             return
         self.on_run(collapse(text), frame, self.getpos()[0])
 
@@ -864,13 +1029,20 @@ def report_small_run(rep, path, line, text, size, source):
     length = visible_length(text)
     if not CJK.search(text) and length <= LATIN_MAX_RUN and size >= LATIN_MIN_PX:
         return
-    rep.add("ERROR", "ST7", path, line, text,
-            f"{length} characters at {size:g}px, from {source}; "
-            f"the minimum is {MIN_PX:g}px, and {LATIN_MIN_PX:g}px only for a Latin-only "
-            f"run of at most {LATIN_MAX_RUN} characters")
+    rep.add(
+        "ERROR",
+        "ST7",
+        path,
+        line,
+        text,
+        f"{length} characters at {size:g}px, from {source}; "
+        f"the minimum is {MIN_PX:g}px, and {LATIN_MIN_PX:g}px only for a Latin-only "
+        f"run of at most {LATIN_MAX_RUN} characters",
+    )
 
 
 # --- checks ---------------------------------------------------------------
+
 
 def script_segments(raw, path):
     """Segs from a script or catalog file, read through ts_strings.
@@ -886,9 +1058,16 @@ def script_segments(raw, path):
     segs = []
     for entry in entries:
         last = re.split(r"[.]", entry.key)[-1].lower() if entry.key else ""
-        segs.append(Seg(entry.text, entry.line, entry.offset, last if last in known else entry.kind,
-                        heading=entry.kind == "heading" and last not in HELPER_PROPS,
-                        notice=bool(NOTICE_KEY.search(entry.key or ""))))
+        segs.append(
+            Seg(
+                entry.text,
+                entry.line,
+                entry.offset,
+                last if last in known else entry.kind,
+                heading=entry.kind == "heading" and last not in HELPER_PROPS,
+                notice=bool(NOTICE_KEY.search(entry.key or "")),
+            )
+        )
     return segs
 
 
@@ -922,72 +1101,136 @@ def check_file(path, raw, rep, surface=None, theme=None, extra_css=()):
 
 def check_segments(path, body, segs, rep, landing):
     """ST1, ST2, ST3, ST5, ST8 and ST9 on each string; body is the context ST3 and ST9 read."""
-    visible = sorted((seg for seg in segs if seg.source not in HIDDEN_SOURCES),
-                     key=lambda seg: seg.start)
-    after_heading = {id(later) for earlier, later in zip(visible, visible[1:]) if earlier.heading}
+    visible = sorted(
+        (seg for seg in segs if seg.source not in HIDDEN_SOURCES),
+        key=lambda seg: seg.start,
+    )
+    after_heading = {
+        id(later) for earlier, later in zip(visible, visible[1:]) if earlier.heading
+    }
     for seg in segs:
         described = False
 
         # ST1 - the screen describing itself.
         if any(pattern.search(seg.text) for pattern in ST1):
             described = True
-            rep.add("ERROR", "ST1", path, seg.line, seg.text,
-                    "the screen introduces itself to the reader already on it")
+            rep.add(
+                "ERROR",
+                "ST1",
+                path,
+                seg.line,
+                seg.text,
+                "the screen introduces itself to the reader already on it",
+            )
 
         # ST2 - an instruction that points at the layout.
-        if (JA_POSITION.search(seg.text) and JA_INSTRUCTION.search(seg.text)) or \
-                any(pattern.search(seg.text) for pattern in EN_POSITION):
-            rep.add("ERROR", "ST2", path, seg.line, seg.text,
-                    "the copy points at where another element sits")
+        if (JA_POSITION.search(seg.text) and JA_INSTRUCTION.search(seg.text)) or any(
+            pattern.search(seg.text) for pattern in EN_POSITION
+        ):
+            rep.add(
+                "ERROR",
+                "ST2",
+                path,
+                seg.line,
+                seg.text,
+                "the copy points at where another element sits",
+            )
 
         # ST3 - the capability explainer.
-        if not described and not landing and id(seg) in after_heading and not seg.heading \
-                and seg.source not in ST3_SKIP_SOURCES \
-                and visible_length(seg.text) <= ST3_MAX_CHARS \
-                and seg.text.count("。") <= 1 and seg.text.count(".") <= 1 \
-                and (ST3_JA.search(seg.text) or ST3_EN.search(seg.text)) \
-                and not EMPTY_STATE.search(body[max(0, seg.start - 200):seg.start + 200]):
-            rep.add("WARN", "ST3", path, seg.line, seg.text,
-                    "a sentence stating what the screen can do is the subtitle under a heading, where the data belongs")
+        if (
+            not described
+            and not landing
+            and id(seg) in after_heading
+            and not seg.heading
+            and seg.source not in ST3_SKIP_SOURCES
+            and visible_length(seg.text) <= ST3_MAX_CHARS
+            and seg.text.count("。") <= 1
+            and seg.text.count(".") <= 1
+            and (ST3_JA.search(seg.text) or ST3_EN.search(seg.text))
+            and not EMPTY_STATE.search(body[max(0, seg.start - 200) : seg.start + 200])
+        ):
+            rep.add(
+                "WARN",
+                "ST3",
+                path,
+                seg.line,
+                seg.text,
+                "a sentence stating what the screen can do is the subtitle under a heading, where the data belongs",
+            )
 
         # ST5 - a legend for the self-evident.
         if ST5_JA.search(seg.text) or ST5_EN.search(seg.text):
-            rep.add("WARN", "ST5", path, seg.line, seg.text,
-                    "a legend explains an encoding the element already carries")
+            rep.add(
+                "WARN",
+                "ST5",
+                path,
+                seg.line,
+                seg.text,
+                "a legend explains an encoding the element already carries",
+            )
 
         # ST9 - a note defending the method.
-        if defends_method(seg.text, seg.notice) \
-                and not EMPTY_STATE.search(body[max(0, seg.start - 200):seg.start + 200]):
-            rep.add("WARN", "ST9", path, seg.line, seg.text,
-                    "the note says what was not done, or explains the test; the screen does not defend its numbers")
+        if defends_method(seg.text, seg.notice) and not EMPTY_STATE.search(
+            body[max(0, seg.start - 200) : seg.start + 200]
+        ):
+            rep.add(
+                "WARN",
+                "ST9",
+                path,
+                seg.line,
+                seg.text,
+                "the note says what was not done, or explains the test; the screen does not defend its numbers",
+            )
 
         # ST8 - placeholder filler.
         if ST8.search(seg.text):
-            rep.add("ERROR", "ST8", path, seg.line, seg.text, "filler text reached the screen")
+            rep.add(
+                "ERROR",
+                "ST8",
+                path,
+                seg.line,
+                seg.text,
+                "filler text reached the screen",
+            )
 
 
 def check_helper_text(path, body, segs, rep):
     """ST4 - helper text restating its label."""
-    labels = [(match.start(), match.group("text").strip())
-              for match in LABEL_TAG.finditer(body)]
+    labels = [
+        (match.start(), match.group("text").strip())
+        for match in LABEL_TAG.finditer(body)
+    ]
     labels += [(seg.start, seg.text) for seg in segs if seg.source in LABEL_PROPS]
 
-    helpers = [(seg.start, seg.line, seg.text) for seg in segs if seg.source in HELPER_PROPS]
-    helpers += [(match.start(), line_of(body, match.start()), match.group("text").strip())
-                for match in HELPER_CLASS.finditer(body)]
+    helpers = [
+        (seg.start, seg.line, seg.text) for seg in segs if seg.source in HELPER_PROPS
+    ]
+    helpers += [
+        (match.start(), line_of(body, match.start()), match.group("text").strip())
+        for match in HELPER_CLASS.finditer(body)
+    ]
 
     labels = [one for one in labels if HAS_WORD.search(one[1])]
     for start, line, text in helpers:
         if CONSTRAINT.search(text) or not HAS_WORD.search(text):
             continue
-        near = [(abs(start - pos), label) for pos, label in labels
-                if abs(start - pos) <= ST4_WINDOW]
+        near = [
+            (abs(start - pos), label)
+            for pos, label in labels
+            if abs(start - pos) <= ST4_WINDOW
+        ]
         if not near:
             continue
         _, label = min(near, key=lambda pair: pair[0])
         if overlap(label, text) >= ST4_OVERLAP:
-            rep.add("WARN", "ST4", path, line, text,
-                    f"helper text restates the label {label!r} and carries no constraint")
+            rep.add(
+                "WARN",
+                "ST4",
+                path,
+                line,
+                text,
+                f"helper text restates the label {label!r} and carries no constraint",
+            )
 
 
 def check_tutorial(path, body, segs, rep):
@@ -995,22 +1238,37 @@ def check_tutorial(path, body, segs, rep):
     if WIZARD.search(TEXT_NODE.sub("><", body)):
         return
     visible = " ".join(seg.text for seg in segs)
-    japanese = ST6_FIRST.search(visible) and ST6_IMPERATIVE.search(visible) \
+    japanese = (
+        ST6_FIRST.search(visible)
+        and ST6_IMPERATIVE.search(visible)
         and ST6_NEXT.search(visible)
+    )
     english = ST6_EN.search(visible) and ST6_EN_NEXT.search(visible)
     if not (japanese or english):
         return
-    hit = next((seg for seg in segs if ST6_FIRST.search(seg.text) or ST6_EN.search(seg.text)), None)
-    rep.add("WARN", "ST6", path, hit.line if hit else 1, hit.text if hit else "",
-            "a step-by-step sequence is baked into the layout, outside any wizard")
+    hit = next(
+        (seg for seg in segs if ST6_FIRST.search(seg.text) or ST6_EN.search(seg.text)),
+        None,
+    )
+    rep.add(
+        "WARN",
+        "ST6",
+        path,
+        hit.line if hit else 1,
+        hit.text if hit else "",
+        "a step-by-step sequence is baked into the layout, outside any wizard",
+    )
 
 
 def check_size(path, body, rep, cascade):
     """ST7 - every visible run at the size the cascade actually gives it."""
-    walker = SizeWalker(cascade, lambda text, frame, line:
-                        report_small_run(rep, path, line, text, frame["size"],
-                                         frame["source"]),
-                        vue=Path(path).suffix.lower() == ".vue")
+    walker = SizeWalker(
+        cascade,
+        lambda text, frame, line: report_small_run(
+            rep, path, line, text, frame["size"], frame["source"]
+        ),
+        vue=Path(path).suffix.lower() == ".vue",
+    )
     walker.feed(body)
     walker.close()
 
@@ -1037,13 +1295,25 @@ def check_declared_sizes(path, css, rep, line_offset=0):
             line = line_offset + line_of(css, offset + match.start())
             declaration = f"{selector} {{ font-size: {value} }}"
             if size < LATIN_MIN_PX:
-                rep.add("ERROR", "ST10", path, line, declaration,
-                        f"{selector} declares {size:g}px, which no screen has a reader for")
+                rep.add(
+                    "ERROR",
+                    "ST10",
+                    path,
+                    line,
+                    declaration,
+                    f"{selector} declares {size:g}px, which no screen has a reader for",
+                )
             else:
-                rep.add("WARN", "ST10", path, line, declaration,
-                        f"{selector} declares {size:g}px, which holds only where every "
-                        f"element it reaches is a Latin-only run of at most "
-                        f"{LATIN_MAX_RUN} characters")
+                rep.add(
+                    "WARN",
+                    "ST10",
+                    path,
+                    line,
+                    declaration,
+                    f"{selector} declares {size:g}px, which holds only where every "
+                    f"element it reaches is a Latin-only run of at most "
+                    f"{LATIN_MAX_RUN} characters",
+                )
 
 
 def check_dump(path, rep):
@@ -1053,8 +1323,13 @@ def check_dump(path, rep):
         text = collapse(entry.get("text") or "")
         rect = entry.get("rect") or {}
         size = px_of(entry.get("fontSize"))
-        if not text or not rect.get("w") or not rect.get("h") or size is None \
-                or not rendered(entry, doc):
+        if (
+            not text
+            or not rect.get("w")
+            or not rect.get("h")
+            or size is None
+            or not rendered(entry, doc)
+        ):
             continue
         # A dump has no lines, so the finding points at the entry that carried the run.
         report_small_run(rep, path, index, text, size, "rendered")
@@ -1093,20 +1368,45 @@ def run(target, surface=None, extra_css=(), checks=None, dump=None):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Run shippable-text existence checks ST1-ST10.")
-    parser.add_argument("paths", nargs="*", metavar="path", help="files or directories to check")
-    parser.add_argument("--surface", choices=["lp", "saas", "desktop"],
-                        help="override meta.surface from tokens.json")
-    parser.add_argument("--css", action="append", default=[], metavar="FILE.CSS",
-                        help="add a stylesheet to the cascade ST7 resolves against")
-    parser.add_argument("--checks", metavar="ID,ID",
-                        help="run only these check IDs; any other ID is skipped")
-    parser.add_argument("--dom", nargs="?", const=True, metavar="DUMP.JSON",
-                        help="run ST7 over a cdp.js dump as the only input")
-    parser.add_argument("--json", action="store_true", help="emit machine-readable output")
+        description="Run shippable-text existence checks ST1-ST10."
+    )
+    parser.add_argument(
+        "paths", nargs="*", metavar="path", help="files or directories to check"
+    )
+    parser.add_argument(
+        "--surface",
+        choices=["lp", "saas", "desktop"],
+        help="override meta.surface from tokens.json",
+    )
+    parser.add_argument(
+        "--css",
+        action="append",
+        default=[],
+        metavar="FILE.CSS",
+        help="add a stylesheet to the cascade ST7 resolves against",
+    )
+    parser.add_argument(
+        "--checks",
+        metavar="ID,ID",
+        help="run only these check IDs; any other ID is skipped",
+    )
+    parser.add_argument(
+        "--dom",
+        nargs="?",
+        const=True,
+        metavar="DUMP.JSON",
+        help="run ST7 over a cdp.js dump as the only input",
+    )
+    parser.add_argument(
+        "--json", action="store_true", help="emit machine-readable output"
+    )
     args = parser.parse_args()
 
-    dump = args.dom if isinstance(args.dom, str) else (args.paths[0] if args.dom and args.paths else None)
+    dump = (
+        args.dom
+        if isinstance(args.dom, str)
+        else (args.paths[0] if args.dom and args.paths else None)
+    )
     targets = [dump] if dump else args.paths
     if not targets:
         parser.error("a path is required")
@@ -1115,7 +1415,9 @@ def main():
             print(f"FAIL: no such path: {target}", file=sys.stderr)
             return 1
 
-    checks = {one.strip().upper() for one in args.checks.split(",")} if args.checks else None
+    checks = (
+        {one.strip().upper() for one in args.checks.split(",")} if args.checks else None
+    )
     rep, files = run(targets, args.surface, args.css, checks, dump)
 
     # A directory that collected nothing is a wrong path or a wrong scope, and fails.
@@ -1125,25 +1427,37 @@ def main():
     status = "FAIL" if rep.errors else "PASS"
 
     if args.json:
-        print(json.dumps({
-            "status": status,
-            "files_checked": len(files),
-            "error_count": len(rep.errors),
-            "warning_count": len(rep.warnings),
-            "findings": rep.findings,
-        }, indent=2, ensure_ascii=False))
+        print(
+            json.dumps(
+                {
+                    "status": status,
+                    "files_checked": len(files),
+                    "error_count": len(rep.errors),
+                    "warning_count": len(rep.warnings),
+                    "findings": rep.findings,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
     else:
         for item in rep.findings:
-            print(f"{item['severity']:<5} [{item['id']}] {item['file']}:{item['line']}: "
-                  f"{item['message']}")
+            print(
+                f"{item['severity']:<5} [{item['id']}] {item['file']}:{item['line']}: "
+                f"{item['message']}"
+            )
             print(f"      {item['text']!r} -> {item['fix']}")
-        print(f"{status}: {len(rep.errors)} error(s), {len(rep.warnings)} warning(s) "
-              f"across {len(files)} file(s)")
+        print(
+            f"{status}: {len(rep.errors)} error(s), {len(rep.warnings)} warning(s) "
+            f"across {len(files)} file(s)"
+        )
 
     return 1 if rep.errors else 0
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # a cp932 or cp1252 console cannot print Japanese
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )  # a cp932 or cp1252 console cannot print Japanese
     sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())

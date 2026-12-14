@@ -45,29 +45,55 @@ import conventions  # noqa: E402
 SCRIPT_EXT = {".ts", ".js", ".mjs"}
 ENTRY_PATTERNS = ("entry.slip", "master.form")
 # The word of the Conventions section that names each operation a control is marked with.
-WORD_OF = {"register": ("words.save", "words.create"), "delete": ("words.delete",), "new": ("words.new",),
-           "lookup": ("words.lookup",), "search": ("words.search",), "clear": ("words.clear",), "cancel": ("words.cancel",),
-           "save": ("words.save",), "save-as": ("words.save_as",), "undo": ("words.undo",), "redo": ("words.redo",),
-           "cut": ("words.cut",), "copy": ("words.copy",), "paste": ("words.paste",), "open": ("words.open",),
-           "close": ("words.close",), "print": ("words.print",), "export": ("words.export",),
-           "select-all": ("words.select_all",), "replace": ("words.replace",), "find": ("words.search",)}
-ATTR = re.compile(r"""(?<![\w:@-])(?P<name>data-action|data-key|keyName|data-confirm|data-enter|data-guard|data-pattern|"""
-                  r"""data-message-kind|data-duration|kind|durationMs)\s*=\s*"""
-                  r"""(?:"(?P<d>[^"]*)"|'(?P<s>[^']*)'|\{\s*["'](?P<j>[^"']*)["']\s*\}|\{\s*`(?P<t>[^`$]*)`\s*\}|\{\s*(?P<n>null|\d+)\s*\})""")
+WORD_OF = {
+    "register": ("words.save", "words.create"),
+    "delete": ("words.delete",),
+    "new": ("words.new",),
+    "lookup": ("words.lookup",),
+    "search": ("words.search",),
+    "clear": ("words.clear",),
+    "cancel": ("words.cancel",),
+    "save": ("words.save",),
+    "save-as": ("words.save_as",),
+    "undo": ("words.undo",),
+    "redo": ("words.redo",),
+    "cut": ("words.cut",),
+    "copy": ("words.copy",),
+    "paste": ("words.paste",),
+    "open": ("words.open",),
+    "close": ("words.close",),
+    "print": ("words.print",),
+    "export": ("words.export",),
+    "select-all": ("words.select_all",),
+    "replace": ("words.replace",),
+    "find": ("words.search",),
+}
+ATTR = re.compile(
+    r"""(?<![\w:@-])(?P<name>data-action|data-key|keyName|data-confirm|data-enter|data-guard|data-pattern|"""
+    r"""data-message-kind|data-duration|kind|durationMs)\s*=\s*"""
+    r"""(?:"(?P<d>[^"]*)"|'(?P<s>[^']*)'|\{\s*["'](?P<j>[^"']*)["']\s*\}|\{\s*`(?P<t>[^`$]*)`\s*\}|\{\s*(?P<n>null|\d+)\s*\})"""
+)
 # A key written as an expression is unread: the checks compare literals.
 KEY_UNREAD = re.compile(r"""(?<![\w:@-])(?:data-key|keyName)\s*=\s*\{(?!\s*["'`])""")
 LINE_KEY = re.compile(r"""\b(?P<prop>insert|remove|add)=\{\{(?P<body>[^{}]*)\}\}""")
 LINE_KEYS = re.compile(r"""\bkeys:\s*["'](?P<keys>[^"']+)["']""")
 LINE_LABEL = re.compile(r"""\blabel:\s*["'](?P<label>[^"']+)["']""")
-REQUIRED_PROP = re.compile(r"""\brequiredMark\s*=\s*(?:["'](?P<mark>[\w-]+)["']|\{\s*["'](?P<braced>[\w-]+)["']\s*\})""")
-REQUIRED_ATTR = re.compile(r"""data-required-mark\s*=\s*(?:["'](?P<mark>[\w-]+)["']|\{\s*["'](?P<braced>[\w-]+)["']\s*\})""")
+REQUIRED_PROP = re.compile(
+    r"""\brequiredMark\s*=\s*(?:["'](?P<mark>[\w-]+)["']|\{\s*["'](?P<braced>[\w-]+)["']\s*\})"""
+)
+REQUIRED_ATTR = re.compile(
+    r"""data-required-mark\s*=\s*(?:["'](?P<mark>[\w-]+)["']|\{\s*["'](?P<braced>[\w-]+)["']\s*\})"""
+)
 # The kit's own parts hold both forms of the mark, one per branch.
 BOTH_MARKS = {"form-field.tsx", "line-grid.tsx"}
 MESSAGE_RULES = re.compile(r"""useMessages\(\{(?P<body>[^{}]*)\}""")
 MESSAGE_RESULT = re.compile(r"""\bresult:\s*["'](?P<kind>[\w-]+)["']""")
 MESSAGE_MS = re.compile(r"""\bdurationMs:\s*(?P<ms>null|\d+)""")
 COMMENT = re.compile(r"<!--.*?-->|\{/\*.*?\*/\}|/\*.*?\*/", re.S)
-IGNORE = re.compile(r"product-ui:\s*ignore(?P<file>-file)?\s+(?P<id>PF\d+)(?P<reason>[^\n*]*?)\s*(?:-->|\*/|\}|$)", re.MULTILINE)
+IGNORE = re.compile(
+    r"product-ui:\s*ignore(?P<file>-file)?\s+(?P<id>PF\d+)(?P<reason>[^\n*]*?)\s*(?:-->|\*/|\}|$)",
+    re.MULTILINE,
+)
 TAG = re.compile(r"<[^<>]*>")
 LINE_ACTION = {"insert": "row-insert", "remove": "row-delete", "add": "row-new"}
 
@@ -96,9 +122,17 @@ def files_in(paths):
                 out.append(p)
             continue
         for root, dirs, names in os.walk(p):
-            dirs[:] = sorted(d for d in dirs if d not in check_pattern.EXCLUDE_DIRS and not d.startswith("."))
+            dirs[:] = sorted(
+                d
+                for d in dirs
+                if d not in check_pattern.EXCLUDE_DIRS and not d.startswith(".")
+            )
             for n in sorted(names):
-                if os.path.splitext(n)[1].lower() in check_pattern.MARKUP_EXT | SCRIPT_EXT and not check_pattern.EXCLUDE_FILE.search(n):
+                if (
+                    os.path.splitext(n)[1].lower()
+                    in check_pattern.MARKUP_EXT | SCRIPT_EXT
+                    and not check_pattern.EXCLUDE_FILE.search(n)
+                ):
                     out.append(os.path.join(root, n))
     return out
 
@@ -108,8 +142,15 @@ def scan(text):
     els = []
     for m in check_pattern.OPEN_TAG.finditer(text):
         end_open = check_pattern.tag_end(text, m.start())
-        attrs = {a.group("name"): a.group("d") or a.group("s") or a.group("j") or a.group("t") or a.group("n") or ""
-                 for a in ATTR.finditer(text, m.start(), end_open)}
+        attrs = {
+            a.group("name"): a.group("d")
+            or a.group("s")
+            or a.group("j")
+            or a.group("t")
+            or a.group("n")
+            or ""
+            for a in ATTR.finditer(text, m.start(), end_open)
+        }
         if not attrs:
             continue
         end = check_pattern.element_end(text, m.group("name"), m.start(), end_open)
@@ -119,7 +160,9 @@ def scan(text):
             words = literal.group(1) if literal else None
         else:
             words = " ".join(inner.split())
-        els.append({"name": m.group("name"), "start": m.start(), "attrs": attrs, "text": words})
+        els.append(
+            {"name": m.group("name"), "start": m.start(), "attrs": attrs, "text": words}
+        )
     return els
 
 
@@ -128,7 +171,13 @@ def check_file(path, text, table, state, rep, hard):
     for m in IGNORE.finditer(text):
         line = check_pattern.line_of(text, m.start())
         if not m.group("reason").strip():
-            rep.add("WARN", "PF0", path, line, f"`product-ui: ignore{m.group('file') or ''} {m.group('id')}` without a reason silences nothing")
+            rep.add(
+                "WARN",
+                "PF0",
+                path,
+                line,
+                f"`product-ui: ignore{m.group('file') or ''} {m.group('id')}` without a reason silences nothing",
+            )
         elif m.group("file"):
             file_ok.add(m.group("id"))
         else:
@@ -149,9 +198,17 @@ def check_file(path, text, table, state, rep, hard):
     def message(index, kind, ms):
         ms = {"null": conventions.UNTIL_CLOSED}.get(ms, ms)
         if kind and kind != table.get("messages.result"):
-            report("PF6", index, f"the result shows as `{kind}`, and the Conventions section gives `{table.get('messages.result')}`")
+            report(
+                "PF6",
+                index,
+                f"the result shows as `{kind}`, and the Conventions section gives `{table.get('messages.result')}`",
+            )
         elif ms and ms != duration:
-            report("PF6", index, f"the message stays `{ms}`, and the Conventions section gives `{duration}` (messages.duration_ms)")
+            report(
+                "PF6",
+                index,
+                f"the message stays `{ms}`, and the Conventions section gives `{duration}` (messages.duration_ms)",
+            )
 
     wanted = {k: (label, action) for k, label, action in state["keys"]}
     markup = os.path.splitext(path)[1].lower() in check_pattern.MARKUP_EXT
@@ -163,30 +220,55 @@ def check_file(path, text, table, state, rep, hard):
             state["seen_keys"].add(key)
             label = el["text"]
             if label and label.startswith(key):
-                label = label[len(key):].strip()
+                label = label[len(key) :].strip()
             if key not in wanted:
-                report("PF2", el["start"], f"the key `{key}` is outside the keys of the Conventions section "
-                       f"({', '.join(wanted) or 'none'})")
+                report(
+                    "PF2",
+                    el["start"],
+                    f"the key `{key}` is outside the keys of the Conventions section "
+                    f"({', '.join(wanted) or 'none'})",
+                )
             else:
                 if action and wanted[key][1] != action:
-                    report("PF2", el["start"], f"`{key}` runs `{action}`, and the Conventions section gives it `{wanted[key][1]}`")
+                    report(
+                        "PF2",
+                        el["start"],
+                        f"`{key}` runs `{action}`, and the Conventions section gives it `{wanted[key][1]}`",
+                    )
                 if label and label != wanted[key][0]:
-                    report("PF2", el["start"], f"`{key}` is labelled 「{label}」, and the Conventions section gives 「{wanted[key][0]}」")
+                    report(
+                        "PF2",
+                        el["start"],
+                        f"`{key}` is labelled 「{label}」, and the Conventions section gives 「{wanted[key][0]}」",
+                    )
         elif action in WORD_OF and el["text"]:
             words = [table.get(item) for item in WORD_OF[action]]
             # A word the project settles in voice.terms is unread here, and the control may hold it.
             words = [] if conventions.VOICE_TERMS in words else [w for w in words if w]
             if words and el["text"] not in words:
-                report("PF1", el["start"], f"the control of `{action}` reads 「{el['text']}」, and the Conventions section gives 「{words[0]}」")
+                report(
+                    "PF1",
+                    el["start"],
+                    f"the control of `{action}` reads 「{el['text']}」, and the Conventions section gives 「{words[0]}」",
+                )
         if action == "register":
             state["registers"] = True
-            if table.get("waiting.block") == "button" and attrs.get("data-guard") != "button":
-                report("PF7", el["start"], "the control that registers takes a second click while the first run is under way; "
-                       "wrap its handler in useSubmitGuard and mark it data-guard=\"button\" (waiting.block)")
+            if (
+                table.get("waiting.block") == "button"
+                and attrs.get("data-guard") != "button"
+            ):
+                report(
+                    "PF7",
+                    el["start"],
+                    "the control that registers takes a second click while the first run is under way; "
+                    'wrap its handler in useSubmitGuard and mark it data-guard="button" (waiting.block)',
+                )
         if attrs.get("data-guard") == "screen":
             state["screen_guard"] = True
         if "data-message-kind" in attrs or "data-duration" in attrs:
-            message(el["start"], attrs.get("data-message-kind"), attrs.get("data-duration"))
+            message(
+                el["start"], attrs.get("data-message-kind"), attrs.get("data-duration")
+            )
         elif el["name"] == "Messages":
             message(el["start"], attrs.get("kind"), attrs.get("durationMs"))
         if attrs.get("data-confirm") == "register":
@@ -195,28 +277,58 @@ def check_file(path, text, table, state, rep, hard):
             state["entry"] = True
             marked = attrs.get("data-enter") == "next-field"
             if table.get("keys.enter") == "next-field" and not marked:
-                report("PF5", el["start"], f"the form of `{attrs['data-pattern']}` keeps the browser's Enter; the Conventions section gives "
-                       "keys.enter next-field (useEnterKeys, with data-enter=\"next-field\" on the form)")
+                report(
+                    "PF5",
+                    el["start"],
+                    f"the form of `{attrs['data-pattern']}` keeps the browser's Enter; the Conventions section gives "
+                    'keys.enter next-field (useEnterKeys, with data-enter="next-field" on the form)',
+                )
             elif table.get("keys.enter") == "none" and marked:
-                report("PF5", el["start"], "the form moves the focus on Enter, and the Conventions section gives keys.enter none")
+                report(
+                    "PF5",
+                    el["start"],
+                    "the form moves the focus on Enter, and the Conventions section gives keys.enter none",
+                )
     for m in LINE_KEY.finditer(code):
-        keys, label = LINE_KEYS.search(m.group("body")), LINE_LABEL.search(m.group("body"))
+        keys, label = (
+            LINE_KEYS.search(m.group("body")),
+            LINE_LABEL.search(m.group("body")),
+        )
         if not keys or not label:
             continue
         keys, label = keys.group("keys"), label.group("label")
         state["seen_keys"].add(keys)
         if keys not in wanted:
-            report("PF2", m.start(), f"the key `{keys}` is outside the keys of the Conventions section ({', '.join(wanted) or 'none'})")
+            report(
+                "PF2",
+                m.start(),
+                f"the key `{keys}` is outside the keys of the Conventions section ({', '.join(wanted) or 'none'})",
+            )
         elif wanted[keys] != (label, LINE_ACTION[m.group("prop")]):
-            report("PF2", m.start(), f"`{keys}` is 「{label}」 ({LINE_ACTION[m.group('prop')]}), and the Conventions "
-                   f"section gives 「{wanted[keys][0]}」 ({wanted[keys][1]})")
-    marks = list(REQUIRED_PROP.finditer(code)) + ([] if os.path.basename(path) in BOTH_MARKS else list(REQUIRED_ATTR.finditer(code)))
+            report(
+                "PF2",
+                m.start(),
+                f"`{keys}` is 「{label}」 ({LINE_ACTION[m.group('prop')]}), and the Conventions "
+                f"section gives 「{wanted[keys][0]}」 ({wanted[keys][1]})",
+            )
+    marks = list(REQUIRED_PROP.finditer(code)) + (
+        []
+        if os.path.basename(path) in BOTH_MARKS
+        else list(REQUIRED_ATTR.finditer(code))
+    )
     for m in marks:
         mark = m.group("mark") or m.group("braced")
         if mark != table.get("required_mark"):
-            report("PF4", m.start(), f"the required mark is `{mark}`, and the Conventions section gives `{table.get('required_mark')}`")
+            report(
+                "PF4",
+                m.start(),
+                f"the required mark is `{mark}`, and the Conventions section gives `{table.get('required_mark')}`",
+            )
     for m in MESSAGE_RULES.finditer(code):
-        kind, ms = MESSAGE_RESULT.search(m.group("body")), MESSAGE_MS.search(m.group("body"))
+        kind, ms = (
+            MESSAGE_RESULT.search(m.group("body")),
+            MESSAGE_MS.search(m.group("body")),
+        )
         message(m.start(), kind and kind.group("kind"), ms and ms.group("ms"))
 
 
@@ -229,10 +341,19 @@ def run(paths, brief_path=None):
     if table and files:
         hard = "ERROR"
         shown = table.get("keys.display") != "none"
-        state = {"keys": (conventions.parse_keys(table.get("keys.function")) if shown else [])
-                 + conventions.parse_keys(table.get("keys.shortcuts")),
-                 "seen_keys": set(), "registers": False, "confirms": [], "entry": False, "screen_guard": False,
-                 "ignored": set(), "keys_unread": False}
+        state = {
+            "keys": (
+                conventions.parse_keys(table.get("keys.function")) if shown else []
+            )
+            + conventions.parse_keys(table.get("keys.shortcuts")),
+            "seen_keys": set(),
+            "registers": False,
+            "confirms": [],
+            "entry": False,
+            "screen_guard": False,
+            "ignored": set(),
+            "keys_unread": False,
+        }
         for path in files:
             with open(path, encoding="utf-8", errors="replace") as handle:
                 check_file(path, handle.read(), table, state, rep, hard)
@@ -244,26 +365,54 @@ def run(paths, brief_path=None):
 
         # The registering key on a screen that holds an entry form. A key whose operation the screen lacks is left out of the build.
         for key, label, action in state["keys"]:
-            if action == "register" and state["entry"] and key not in state["seen_keys"] and not state["keys_unread"]:
-                whole("PF2", f"the Conventions section gives `{key}` 「{label}」 ({action}), and no control carries it (data-key)")
-        if table.get("waiting.block") == "screen" and state["registers"] and not state["screen_guard"]:
-            whole("PF7", "the Conventions section blocks the screen while a registration runs (waiting.block screen), "
-                    "and no element carries data-guard=\"screen\"")
+            if (
+                action == "register"
+                and state["entry"]
+                and key not in state["seen_keys"]
+                and not state["keys_unread"]
+            ):
+                whole(
+                    "PF2",
+                    f"the Conventions section gives `{key}` 「{label}」 ({action}), and no control carries it (data-key)",
+                )
+        if (
+            table.get("waiting.block") == "screen"
+            and state["registers"]
+            and not state["screen_guard"]
+        ):
+            whole(
+                "PF7",
+                "the Conventions section blocks the screen while a registration runs (waiting.block screen), "
+                'and no element carries data-guard="screen"',
+            )
         confirm = table.get("confirm.register")
         if confirm == "always" and state["registers"] and not state["confirms"]:
-            whole("PF3", "the Conventions section asks before a registration (confirm.register always), and no dialog "
-                    "carries data-confirm=\"register\"; build it from the feedback.confirm skeleton")
+            whole(
+                "PF3",
+                "the Conventions section asks before a registration (confirm.register always), and no dialog "
+                'carries data-confirm="register"; build it from the feedback.confirm skeleton',
+            )
         elif confirm == "never":
             for path, line in state["confirms"]:
-                rep.add(hard, "PF3", path, line, "a dialog asks before the registration, and the Conventions section gives confirm.register never")
+                rep.add(
+                    hard,
+                    "PF3",
+                    path,
+                    line,
+                    "a dialog asks before the registration, and the Conventions section gives confirm.register never",
+                )
     return rep, brief, unread, files
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Check that a built screen follows the conventions of its brief.")
+    parser = argparse.ArgumentParser(
+        description="Check that a built screen follows the conventions of its brief."
+    )
     parser.add_argument("paths", nargs="+")
     parser.add_argument("--brief", help="path to ui-brief.md")
-    parser.add_argument("--json", action="store_true", help="emit machine-readable output")
+    parser.add_argument(
+        "--json", action="store_true", help="emit machine-readable output"
+    )
     args = parser.parse_args()
 
     rep, brief, unread, files = run(args.paths, args.brief)
@@ -272,18 +421,36 @@ def main():
         return 2
     status = "FAIL" if rep.errors else "PASS"
     if args.json:
-        print(json.dumps({"status": status, "brief": brief, "conventions_unread": unread, "files_checked": len(files),
-                          "error_count": len(rep.errors), "warning_count": len(rep.warnings),
-                          "findings": rep.findings}, indent=2, ensure_ascii=False))
+        print(
+            json.dumps(
+                {
+                    "status": status,
+                    "brief": brief,
+                    "conventions_unread": unread,
+                    "files_checked": len(files),
+                    "error_count": len(rep.errors),
+                    "warning_count": len(rep.warnings),
+                    "findings": rep.findings,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
     else:
         for item in rep.findings:
-            print(f"{item['severity']:5} [{item['id']}] {item['file']}:{item['line']}: {item['message']}")
-        print(f"{status}: {len(files)} file(s), {len(rep.errors)} error(s), {len(rep.warnings)} warning(s)"
-              + (f"; {unread}, the checks were skipped" if unread else ""))
+            print(
+                f"{item['severity']:5} [{item['id']}] {item['file']}:{item['line']}: {item['message']}"
+            )
+        print(
+            f"{status}: {len(files)} file(s), {len(rep.errors)} error(s), {len(rep.warnings)} warning(s)"
+            + (f"; {unread}, the checks were skipped" if unread else "")
+        )
     return 1 if rep.errors else 0
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # a cp932 or cp1252 console cannot print Japanese
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )  # a cp932 or cp1252 console cannot print Japanese
     sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())

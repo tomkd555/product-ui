@@ -94,16 +94,26 @@ PROBE = r"""(() => {
 })()"""
 
 TYPES = (
-    ("date", re.compile(r"^(\d{4}[/.\-年]\d{1,2}([/.\-月]\d{1,2}日?)?|\d{1,2}月\d{1,2}日(（.）)?|\d{1,2}/\d{1,2}"
-                        r"|(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}(, \d{4})?)$")),
+    (
+        "date",
+        re.compile(
+            r"^(\d{4}[/.\-年]\d{1,2}([/.\-月]\d{1,2}日?)?|\d{1,2}月\d{1,2}日(（.）)?|\d{1,2}/\d{1,2}"
+            r"|(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}(, \d{4})?)$"
+        ),
+    ),
     ("time", re.compile(r"^\d{1,2}:\d{2}$")),
     ("money", re.compile(r"^[¥$€£]\s?[\d,]+(\.\d+)?$|^[\d,]+(\.\d+)?\s?円$")),
     ("percent", re.compile(r"^[-+]?\d+(\.\d+)?\s?[%％]$")),
-    ("count", re.compile(r"^\d[\d,]*\s?(件|個|人|名|点|items?|results?)$", re.IGNORECASE)),
+    (
+        "count",
+        re.compile(r"^\d[\d,]*\s?(件|個|人|名|点|items?|results?)$", re.IGNORECASE),
+    ),
     ("number", re.compile(r"^[-+]?\d[\d,]*(\.\d+)?$")),
     ("id", re.compile(r"^#?[A-Z]{0,6}[-_]?\d[\w\-]{2,}$")),
 )
-STATUS = re.compile(r"^.{1,6}(済み|中|待ち)$|^(完了|未完了|未着手|未対応|下書き|公開|非公開|有効|無効)$")
+STATUS = re.compile(
+    r"^.{1,6}(済み|中|待ち)$|^(完了|未完了|未着手|未対応|下書き|公開|非公開|有効|無効)$"
+)
 
 
 def value_type(part):
@@ -113,7 +123,9 @@ def value_type(part):
     for name, pattern in TYPES:
         if pattern.match(text):
             return name
-    if STATUS.match(text) or (part.get("boxed") and len(text) <= 12 and " " not in text.strip()):
+    if STATUS.match(text) or (
+        part.get("boxed") and len(text) <= 12 and " " not in text.strip()
+    ):
         return "status"
     return "free"
 
@@ -121,14 +133,23 @@ def value_type(part):
 def ranks(parts):
     """Emphasis rank per part: 1 for the strongest (size, weight) pair in the item."""
     pairs = sorted({(p["size"], p["weight"]) for p in parts if p["text"]}, reverse=True)
-    return [pairs.index((p["size"], p["weight"])) + 1 if p["text"] else None for p in parts]
+    return [
+        pairs.index((p["size"], p["weight"])) + 1 if p["text"] else None for p in parts
+    ]
 
 
 def anatomy(item):
     parts = item["parts"]
     rank = ranks(parts)
-    return [{"role": p["role"], "type": value_type(p), "rank": rank[i], "chars": len(p["text"])}
-            for i, p in enumerate(parts)]
+    return [
+        {
+            "role": p["role"],
+            "type": value_type(p),
+            "rank": rank[i],
+            "chars": len(p["text"]),
+        }
+        for i, p in enumerate(parts)
+    ]
 
 
 def signature(parts):
@@ -156,13 +177,23 @@ def refuse_reason(url, source, terms_checked):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Capture a component specimen from a live page, as structure only.")
+    parser = argparse.ArgumentParser(
+        description="Capture a component specimen from a live page, as structure only."
+    )
     parser.add_argument("url")
-    parser.add_argument("--selector", required=True, help="CSS selector of one item of the component")
+    parser.add_argument(
+        "--selector", required=True, help="CSS selector of one item of the component"
+    )
     parser.add_argument("--source", required=True, choices=SOURCES)
-    parser.add_argument("--id", required=True, help="the specimen id: <source name>.<component>[.<n>]")
+    parser.add_argument(
+        "--id", required=True, help="the specimen id: <source name>.<component>[.<n>]"
+    )
     parser.add_argument("--out", default=OUT_DIR)
-    parser.add_argument("--cache", default=None, help="where the screenshot goes (a temporary directory by default)")
+    parser.add_argument(
+        "--cache",
+        default=None,
+        help="where the screenshot goes (a temporary directory by default)",
+    )
     parser.add_argument("--terms-checked", action="store_true")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
@@ -174,9 +205,16 @@ def main():
     cache = args.cache or tempfile.mkdtemp(prefix="specimen-")
     os.makedirs(cache, exist_ok=True)
     shot = os.path.join(cache, args.id + ".png")
-    expr = PROBE.replace("__SEL__", json.dumps(args.selector)).replace("__MAX__", str(MAX_ITEMS))
-    proc = subprocess.run(["node", CDP, args.url, "1280", expr], capture_output=True, text=True,
-                          env=dict(os.environ, SHOT=shot), encoding="utf-8")
+    expr = PROBE.replace("__SEL__", json.dumps(args.selector)).replace(
+        "__MAX__", str(MAX_ITEMS)
+    )
+    proc = subprocess.run(
+        ["node", CDP, args.url, "1280", expr],
+        capture_output=True,
+        text=True,
+        env=dict(os.environ, SHOT=shot),
+        encoding="utf-8",
+    )
     if proc.returncode != 0:
         sys.stderr.write(proc.stderr)
         print(f"FAIL: the render failed: {args.url}")
@@ -184,7 +222,9 @@ def main():
     items = json.loads(proc.stdout.split("\nCONSOLE_ERRORS", 1)[0])
     items = [i for i in items if i["parts"]]
     if not items:
-        print(f"FAIL: `{args.selector}` matched no visible item with content at {args.url}")
+        print(
+            f"FAIL: `{args.selector}` matched no visible item with content at {args.url}"
+        )
         return 1
     shapes = [anatomy(i) for i in items]
     sigs = [signature(s) for s in shapes]
@@ -195,8 +235,14 @@ def main():
             sha = hashlib.sha256(handle.read()).hexdigest()
     specimen = {
         "id": args.id,
-        "source": {"kind": args.source, "url": args.url, "selector": args.selector,
-                   "captured": datetime.date.today().isoformat(), "viewport": 1280, "screenshot_sha256": sha},
+        "source": {
+            "kind": args.source,
+            "url": args.url,
+            "selector": args.selector,
+            "captured": datetime.date.today().isoformat(),
+            "viewport": 1280,
+            "screenshot_sha256": sha,
+        },
         "items": len(items),
         "items_sharing_the_anatomy": sigs.count(common),
         "item_tag": items[sigs.index(common)]["tag"],
@@ -219,6 +265,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")  # a cp932 or cp1252 console cannot print Japanese
+    sys.stdout.reconfigure(
+        encoding="utf-8"
+    )  # a cp932 or cp1252 console cannot print Japanese
     sys.stderr.reconfigure(encoding="utf-8")
     sys.exit(main())
